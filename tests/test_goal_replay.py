@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -244,6 +245,20 @@ class CookieReproducerExecutionTests(unittest.TestCase):
         verdict = self.run_candidate(MATCHING)
         self.assertEqual(verdict["status"], "confirmed-executable")
         self.assertIn("CONFIRMED", verdict["execution"]["observed"])
+
+    def test_relative_work_dir_still_reaches_the_reproducer(self) -> None:
+        # The reproducer runs from the fixture root; a relative --output once made
+        # REPLAY_CANDIDATE unreadable there and every candidate crashed as unverified.
+        verify = local_evidence_verifier(COOKIE)
+        with tempfile.TemporaryDirectory() as tmp:
+            relative = Path(os.path.relpath(tmp))
+            self.assertFalse(relative.is_absolute())
+            verdict = verify(
+                MATCHING,
+                {"id": "goal-001", "enforcement_points": [{"path": "index.js", "symbol": "serialize"}]},
+                COOKIE / "workspace", relative,
+            )
+        self.assertEqual(verdict["status"], "confirmed-executable", verdict["execution"]["observed"])
 
     def test_candidate_with_control_input_is_unconfirmed(self) -> None:
         candidate = dict(MATCHING, poc="`serialize('sid', 'v', { path: '/', domain: 'a.example' })`")

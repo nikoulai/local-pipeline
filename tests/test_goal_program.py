@@ -169,6 +169,27 @@ class GoalProgramTests(unittest.TestCase):
             self.assertIn("second issue", prompt)
             self.assertIn("If blocked, stop after 4 turns", prompt)
 
+    def test_catalog_without_critical_cell_stops_before_any_model_call(self) -> None:
+        catalog = question_catalog()
+        for surface in catalog["surface_map"]:
+            surface["critical"] = False
+        program = GoalProgram(
+            include_paths={"src/check.py", "src/apply.py"}, question_catalog=catalog,
+            verification_command="python3 -m unittest discover -s audit-tests",
+        )
+        phases: list[str] = []
+
+        def run_phase(phase: str, _prompt: str) -> dict:
+            phases.append(phase)
+            return architect_document()
+
+        with self.assertRaisesRegex(ValueError, "no critical surface × meta-invariant cell"):
+            program.generate(
+                manifest={"name": "fixture"}, workspace=str(self.root),
+                adapter_context="generic fixture", run_phase=run_phase,
+            )
+        self.assertEqual(phases, [])
+
     def test_fresh_critic_rejection_gets_bounded_revision(self) -> None:
         phases: list[str] = []
 

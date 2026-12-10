@@ -105,6 +105,17 @@ class GoalProgram:
 
     def generate(self, *, manifest: dict[str, Any], workspace: str,
                  adapter_context: str, run_phase: PhaseRunner) -> GoalGenerationResult:
+        # Every goal must bind an accepted critical surface × meta-invariant cell. Without
+        # one the architect's task is unsatisfiable, so stop before any model call.
+        if not any(
+            surface.get("critical") and surface.get("meta_question_refs")
+            for surface in self.question_catalog["surface_map"]
+        ):
+            raise ValueError(
+                "question catalog has no critical surface × meta-invariant cell; goal "
+                "generation needs at least one exact security-critical THREAT_MODEL.md "
+                "source reference"
+            )
         prompts: dict[str, str] = {}
         prompts["architect"] = goal_architect_prompt(
             manifest=manifest, workspace=workspace, adapter_context=adapter_context,

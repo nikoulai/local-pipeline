@@ -15,7 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 
-from hunt_questions import validate_question_catalog  # noqa: E402
+from hunt_questions import derive_mapped_surfaces, validate_question_catalog  # noqa: E402
 from hunt_replay import (  # noqa: E402
     _group_hits,
     BUG_FAMILIES,
@@ -588,6 +588,26 @@ class FixtureTests(unittest.TestCase):
         finally:
             import shutil
             shutil.rmtree(root)
+
+    def test_seeded_threat_model_makes_every_scope_path_critical(self) -> None:
+        import shutil
+        fixture_roots = sorted(path.parent for path in FIXTURES.glob("*/fixture.json"))
+        self.assertGreater(len(fixture_roots), 1)
+        for fixture_root in fixture_roots:
+            fixture = load_fixture(fixture_root)
+            include = set(fixture["manifest"]["scope"]["include"])
+            root = prepare_workspace(fixture, fixture_root=fixture_root)
+            try:
+                audit_output = root / "workspace" / "audit-output"
+                surfaces = derive_mapped_surfaces(
+                    include_paths=include,
+                    components_text=(audit_output / "COMPONENTS.md").read_text(),
+                    threat_model_text=(audit_output / "THREAT_MODEL.md").read_text(),
+                )
+            finally:
+                shutil.rmtree(root)
+            critical = {item["path"] for item in surfaces if item["critical"]}
+            self.assertEqual(critical, include, fixture_root.name)
 
     def test_hidden_verifier_skips_uncovered_candidate_symbol(self) -> None:
         candidate = {

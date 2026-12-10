@@ -406,12 +406,17 @@ def prepare_workspace(fixture: dict[str, Any], *, fixture_root: Path, base: Path
     audit_output = workspace / "audit-output"
     audit_output.mkdir(exist_ok=True)
     context = fixture["project_context"]
+    components = "\n".join(f"- `{path}`" for path in fixture["manifest"]["scope"]["include"])
+    # Production threat models name their security-critical source exactly, and only exact
+    # threat-model references become critical surface obligations. Without this list every
+    # replay catalog has zero critical surfaces, so goal generation cannot succeed and the
+    # question program's coverage gate is vacuous.
     (audit_output / "THREAT_MODEL.md").write_text(
         f"# Replay threat model (seeded)\n\n{context}\n"
+        f"\nSecurity-critical in-scope source:\n\n{components}\n"
         "\nAttacker: as constrained in the manifest. Trust boundaries and security\n"
         "promises must be re-derived from the mapped source, not from this note.\n"
     )
-    components = "\n".join(f"- `{path}`" for path in fixture["manifest"]["scope"]["include"])
     (audit_output / "COMPONENTS.md").write_text(
         f"# Mapped components\n\n{components}\n"
     )
@@ -2706,13 +2711,15 @@ def local_evidence_verifier(fixture_root: Path) -> VerificationRunner:
             }
         # A reproducer may confirm the candidate's own probe instead of only a fixed
         # differential. Reproducers that ignore REPLAY_CANDIDATE behave as before.
-        candidate_path = work_dir / "candidate.json"
+        # The reproducer runs from the fixture root, so paths handed to it must be absolute
+        # even when the replay output directory was given relative to the caller.
+        candidate_path = (work_dir / "candidate.json").resolve()
         candidate_path.write_text(json.dumps(
             {"question_id": str(question["id"]), "candidate": candidate},
             indent=2, sort_keys=True,
         ) + "\n")
         environment = dict(os.environ)
-        environment["REPLAY_WORKSPACE"] = str(workspace)
+        environment["REPLAY_WORKSPACE"] = str(Path(workspace).resolve())
         environment["REPLAY_CANDIDATE"] = str(candidate_path)
         completed = subprocess.run(
             command, cwd=fixture_root, env=environment, text=True,
