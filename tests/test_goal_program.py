@@ -455,6 +455,49 @@ class GoalProgramTests(unittest.TestCase):
         self.assertEqual(receipt["source_run"], str(source_run.resolve()))
 
 
+class GoalJudgedGeneratorTests(unittest.TestCase):
+    def test_generator_turns_persist_and_resume_one_session(self) -> None:
+        calls: list[dict] = []
+        verdicts = iter([
+            {"verdict": "continue", "reason": "no control test yet"},
+            {"verdict": "done", "reason": "exploit and control ran"},
+        ])
+
+        def fake_run_agent_prompt(**kwargs):
+            calls.append(kwargs)
+            if kwargs.get("sandbox") == "read-only":
+                kwargs["report_path"].write_text(json.dumps(next(verdicts)))
+                return {"session_id": ""}
+            kwargs["report_path"].write_text("generator report")
+            return {"session_id": "019a-thread"}
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            status_path = root / "generator-goal.json"
+            channel = huntctl.SteeringChannel(request_id="r1", workspace=root, artifacts=root)
+            with mock.patch.object(huntctl, "agent_runner", return_value=object()), \
+                    mock.patch.object(huntctl, "run_agent_prompt", side_effect=fake_run_agent_prompt):
+                huntctl.run_goal_judged_generator(
+                    prompt="initial", goal="Show the outcome.", max_turns=4,
+                    work_dir=root, model="m", provider="p", skills=(), env={},
+                    report_path=root / "report.md", usage_path=root / "usage.json",
+                    goal_status_path=status_path, channel=channel,
+                )
+            status = json.loads(status_path.read_text())
+        generator = [item for item in calls if item.get("sandbox") != "read-only"]
+        judges = [item for item in calls if item.get("sandbox") == "read-only"]
+        self.assertEqual(status["outcome"], "done")
+        self.assertEqual(status["turns_used"], 2)
+        self.assertEqual(status["session_id"], "019a-thread")
+        self.assertEqual([item.get("resumable") for item in generator], [True, True])
+        self.assertEqual([item.get("session_id") for item in generator], [None, "019a-thread"])
+        self.assertTrue(all(not item.get("resumable") for item in judges))
+        self.assertEqual(
+            generator[1]["prompt"],
+            huntctl.generator_continuation_prompt("Show the outcome.", "no control test yet"),
+        )
+
+
 class VendoredGoalSkillsTests(unittest.TestCase):
     def test_goal_skills_ship_in_source_and_local_setup_installs_all_vendored_skills(self) -> None:
         for name in ("hunt-questions", "hunt-goal", "hunt-workflow", "goal-prompt", "define-goal"):

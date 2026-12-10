@@ -111,6 +111,7 @@ class AgentRunner:
         reasoning: Optional[str] = None,
         sandbox: Optional[str] = None,
         stdin_prompt: bool = False,
+        resumable: bool = False,
     ) -> list[str]:
         raise NotImplementedError
 
@@ -352,10 +353,11 @@ class CodexRunner(AgentRunner):
 
     def build_command(self, **kwargs) -> list[str]:
         self._last_model = kwargs["model"].strip()
-        command = [
-            str(self.bin), "exec", "--strict-config",
-            "--model", self._last_model,
-        ]
+        session_id = str(kwargs.get("session_id") or "").strip()
+        # A resumed turn uses `codex exec resume <id> -`: it inherits the process cwd,
+        # takes the sandbox through config, and reads stdin only through `-`.
+        command = [str(self.bin), "exec", *(["resume"] if session_id else [])]
+        command.extend(["--strict-config", "--model", self._last_model])
         cyber_program = os.environ.get("HUNT_CODEX_CYBER_ACCESS_PROGRAM", "").strip()
         if cyber_program:
             allowed_programs = {"standard", "daybreak_blue", "daybreak_red"}
@@ -365,21 +367,27 @@ class CodexRunner(AgentRunner):
                     + ", ".join(sorted(allowed_programs))
                 )
             command.extend(["--cyber-access-program", cyber_program])
-        command.extend([
-            "--config", 'approval_policy="never"',
-            "--cd", str(kwargs["work_dir"]),
-            "--skip-git-repo-check", "--ignore-rules", "--ephemeral",
-            "--color", "never", "--json",
-            "--output-last-message", str(kwargs["_report_path"]),
-        ])
-        if kwargs.get("session_id"):
-            command.extend(["--resume", str(kwargs["session_id"])])
+        sandbox = kwargs.get("sandbox") or "workspace-write"
+        command.extend(["--config", 'approval_policy="never"'])
+        if session_id:
+            command.extend(["--config", f'sandbox_mode="{sandbox}"'])
+        else:
+            command.extend(["--cd", str(kwargs["work_dir"])])
+        command.extend(["--skip-git-repo-check", "--ignore-rules"])
+        # Only a session the caller may resume is persisted; one-shot turns stay ephemeral.
+        if not (kwargs.get("resumable") or session_id):
+            command.append("--ephemeral")
+        if not session_id:
+            command.extend(["--color", "never"])
+        command.extend(["--json", "--output-last-message", str(kwargs["_report_path"])])
         if kwargs.get("reasoning"):
             command.extend(["--config", f'model_reasoning_effort="{kwargs["reasoning"]}"'])
-        sandbox = kwargs.get("sandbox") or "workspace-write"
-        command.extend(["--sandbox", sandbox])
+        if not session_id:
+            command.extend(["--sandbox", sandbox])
         if sandbox == "workspace-write":
             command.extend(["--config", "sandbox_workspace_write.network_access=false"])
+        if session_id:
+            command.append(session_id)
         command.append("-")
         return command
 
@@ -402,7 +410,8 @@ class CodexRunner(AgentRunner):
                 continue
             if not isinstance(event, dict):
                 continue
-            for key in ("session_id", "sessionId", "sessionID"):
+            # `codex exec --json` names the resumable session in `thread.started`.
+            for key in ("session_id", "sessionId", "sessionID", "thread_id"):
                 if isinstance(event.get(key), str) and event[key].strip():
                     session_id = event[key]
                     break

@@ -193,6 +193,89 @@ class CodexRunnerTests(unittest.TestCase):
             index = command.index("--cyber-access-program")
             self.assertEqual(command[index + 1], "daybreak_blue")
 
+    def test_one_shot_turn_is_ephemeral_and_resumable_turn_is_persisted(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            runner = CodexRunner(Path("codex"))
+            common = dict(prompt="p", work_dir=root, model="gpt-6-sol", provider="codex",
+                          _report_path=root / "report.txt")
+            one_shot = runner.build_command(**common)
+            first = runner.build_command(**common, resumable=True)
+        self.assertIn("--ephemeral", one_shot)
+        self.assertNotIn("--ephemeral", first)
+        for command in (one_shot, first):
+            self.assertEqual(command[1:3], ["exec", "--strict-config"])
+            self.assertEqual(command[command.index("--cd") + 1], str(root))
+            self.assertEqual(command[command.index("--sandbox") + 1], "workspace-write")
+            self.assertEqual(command[-1], "-")
+
+    def test_resumed_turn_uses_exec_resume_with_config_sandbox(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            command = CodexRunner(Path("codex")).build_command(
+                prompt="p", work_dir=root, model="gpt-6-sol", provider="codex",
+                session_id="019a-thread", sandbox="read-only", reasoning="high",
+                _report_path=root / "report.txt",
+            )
+        self.assertEqual(command[:3], ["codex", "exec", "resume"])
+        self.assertEqual(command[-2:], ["019a-thread", "-"])
+        for absent in ("--resume", "--cd", "--sandbox", "--color", "--ephemeral"):
+            self.assertNotIn(absent, command)
+        self.assertIn('sandbox_mode="read-only"', command)
+        self.assertIn('model_reasoning_effort="high"', command)
+        self.assertEqual(command[command.index("--output-last-message") + 1], str(root / "report.txt"))
+
+    def test_finalize_reads_the_thread_id_codex_emits(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            raw = root / "report.txt.jsonl"
+            raw.write_text(
+                "Reading prompt from stdin...\n"
+                '{"type":"thread.started","thread_id":"019a-thread"}\n'
+                '{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":2}}\n'
+            )
+            report = root / "report.txt"
+            report.write_text("final")
+            usage = CodexRunner(Path("codex")).finalize(
+                raw_path=raw, report_path=report, usage_path=root / "usage.json",
+            )
+        self.assertEqual(usage["session_id"], "019a-thread")
+        self.assertEqual(usage["total_tokens"], 12)
+
+    def test_dispatch_resumes_codex_session_through_stdin_dash(self) -> None:
+        calls: list[tuple[list[str], str | None]] = []
+
+        def fake_run_generator(command, *, env, report_path, channel, timeout,
+                               input_text=None, cwd=None):
+            calls.append((list(command), input_text))
+            report_path.write_text('{"type":"thread.started","thread_id":"019a-thread"}\n')
+            Path(command[command.index("--output-last-message") + 1]).write_text("done")
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            runner = CodexRunner(Path("codex"))
+            channel = huntctl.SteeringChannel(request_id="r1", workspace=root, artifacts=root)
+            with mock.patch.object(huntctl, "run_generator", side_effect=fake_run_generator):
+                first = huntctl.run_agent_prompt(
+                    prompt="turn one", work_dir=root, model="gpt-6-sol", provider="codex",
+                    skills=(), report_path=root / "one.md", env={}, channel=channel,
+                    timeout=60, runner=runner, resumable=True,
+                )
+                huntctl.run_agent_prompt(
+                    prompt="turn two", work_dir=root, model="gpt-6-sol", provider="codex",
+                    skills=(), report_path=root / "two.md", env={}, channel=channel,
+                    timeout=60, runner=runner, session_id=first["session_id"],
+                    resumable=True,
+                )
+        self.assertEqual(first["session_id"], "019a-thread")
+        (one, one_stdin), (two, two_stdin) = calls
+        self.assertNotIn("--ephemeral", one)
+        self.assertNotEqual(one[-1], "-")
+        self.assertIn("turn one", one_stdin)
+        self.assertEqual(two[:3], ["codex", "exec", "resume"])
+        self.assertEqual(two[-2:], ["019a-thread", "-"])
+        self.assertIn("turn two", two_stdin)
+
     def test_build_command_rejects_unknown_cyber_access_program(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

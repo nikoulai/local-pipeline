@@ -4055,8 +4055,11 @@ def run_agent_prompt(*, prompt: str, work_dir: Path, model: str, provider: str,
                      session_id: str | None = None, usage_path: Path | None = None,
                      runner: AgentRunner | None = None, agent: str | None = None,
                      reasoning: str | None = None, sandbox: str | None = None,
-                     allow_incomplete_output: bool = False) -> dict[str, Any]:
+                     allow_incomplete_output: bool = False,
+                     resumable: bool = False) -> dict[str, Any]:
     """Run one bounded agent turn through the configured runner.
+
+    ``resumable`` asks the runner to persist a session that a later turn resumes.
 
     The runner's raw output lands in ``<report_path>.jsonl``; after the process
     exits the runner post-processes it into the final text (``report_path``) and
@@ -4081,12 +4084,15 @@ def run_agent_prompt(*, prompt: str, work_dir: Path, model: str, provider: str,
         agent=agent,
         reasoning=reasoning,
         sandbox=sandbox,
+        resumable=resumable,
         _report_path=report_path,
     )
     stdin_text = None
     if active.id == "codex" and command and command[-1] == "-":
-        # Codex reads the prompt from stdin; keep argv clean of prompt text.
-        command = command[:-1]
+        # Codex reads the prompt from stdin; keep argv clean of prompt text. A resumed
+        # session reads stdin only through its explicit `-` argument.
+        if not session_id:
+            command = command[:-1]
         stdin_text = full_prompt
     process_error: subprocess.CalledProcessError | None = None
     try:
@@ -7311,6 +7317,7 @@ def run_goal_judged_generator(*, prompt: str, goal: str, max_turns: int,
                 usage_path=usage_path,
                 reasoning="high",
                 runner=generator,
+                resumable=True,
             )
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             write_status("worker_failed", "blocked", str(exc))
