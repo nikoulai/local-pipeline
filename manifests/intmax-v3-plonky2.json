@@ -1,0 +1,52 @@
+{
+  "adapter": "evm-foundry",
+  "authorization": {
+    "checked_at": "2026-12-08T10:53:00Z",
+    "confirmed": true,
+    "notes": "Operator supplied the live Immunefi competition page and requested a source-only hunt. Exact asset URL and commit were independently resolved from the official scope page. Never test Sepolia, a public testnet, mainnet, live services, wallets, or third-party systems.",
+    "source_url": "https://immunefi.com/audit-competition/audit-comp-intmax-v3/scope/",
+    "testing_mode": "source-only"
+  },
+  "build": {
+    "allowed_local_commands": [
+      "FOUNDRY_OFFLINE=true forge build",
+      "FOUNDRY_TEST=audit-tests FOUNDRY_OFFLINE=true forge test"
+    ],
+    "expected_framework": "foundry"
+  },
+  "chain": "evm",
+  "name": "intmax-v3-plonky2",
+  "repository": {
+    "commit": "47cd45fddb4e9d25989b28e4241029f4f9d22f32",
+    "url": "https://github.com/immunefi-team/audit-comp-intmax-v3-plonky2.git"
+  },
+  "schema_version": 1,
+  "scope": {
+    "exclude": [
+      "mle/contracts/src/MleVerifier.sol",
+      "mle/contracts/src/Plonky2GateEvaluator.sol",
+      "mle/contracts/src/SumcheckVerifier.sol",
+      "mle/contracts/src/TranscriptLib.sol",
+      "mle/contracts/src/ConstraintEvaluator.sol",
+      "mle/contracts/src/EqPolyLib.sol",
+      "mle/contracts/src/GoldilocksField.sol",
+      "mle/contracts/src/PackedClaimLib.sol",
+      "mle/contracts/src/generated/MleWhirV1.sol"
+    ],
+    "include": [
+      "mle/contracts/src/*.sol",
+      "mle/contracts/src/**/*.sol"
+    ],
+    "notes": "PinnedMleVerifierV2, MleVerifierV2, their imported V2 contracts, and the two generated constant files only. Legacy V1 and unreachable contracts are excluded."
+  },
+  "operator_guidance": {
+    "notes": [
+      "A reportable soundness PoC must be a Foundry test showing unmodified PinnedMleVerifierV2 with an unmodified production contracts/test/data/*_mle_config.json accepting crafted proof bytes.",
+      "Treat intended behavior, KI-01 through KI-14, issue #35, repository disclosures before launch, and code-commented limitations as public known issues. Stated security levels are intentional.",
+      "Rust prover/verifier code and tests may support PoC generation but are not affected assets."
+    ]
+  },
+  "resolution": {
+    "method": "official_scope_asset_url"
+  }
+}

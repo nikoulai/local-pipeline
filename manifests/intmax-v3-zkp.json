@@ -1,0 +1,55 @@
+{
+  "adapter": "generic-source",
+  "authorization": {
+    "checked_at": "2026-12-08T10:53:00Z",
+    "confirmed": true,
+    "notes": "Operator supplied the live Immunefi competition page and requested a source-only hunt. Exact asset URLs and commit were independently resolved from the official scope page. Never test Sepolia, a public testnet, mainnet, live services, wallets, or third-party systems.",
+    "source_url": "https://immunefi.com/audit-competition/audit-comp-intmax-v3/scope/",
+    "testing_mode": "source-only"
+  },
+  "build": {
+    "allowed_local_commands": [],
+    "expected_framework": "generic"
+  },
+  "chain": "generic",
+  "name": "intmax-v3-zkp",
+  "repository": {
+    "commit": "8a126b9584c7ec010b18515eb5615dba8fa643f4",
+    "url": "https://github.com/immunefi-team/audit-comp-intmax-v3-zkp.git"
+  },
+  "schema_version": 1,
+  "scope": {
+    "exclude": [
+      ".git/**",
+      "target/**",
+      "vendor/**",
+      "contracts/script/**",
+      "contracts/test/**",
+      "doc/**",
+      "src/circuits/channel/e2e_flow.rs",
+      "src/circuits/validity/block_hash_chain/nofn_attack.rs",
+      "src/circuits/test_utils/**",
+      "src/circuits/test_utils.rs",
+      "src/circuits/**/test_fixture/**",
+      "src/circuits/**/test_fixture.rs"
+    ],
+    "include": [
+      "contracts/src/*.sol",
+      "contracts/src/**/*.sol",
+      "src/circuits/*.rs",
+      "src/circuits/**/*.rs",
+      "src/regev/transfer_stark.rs"
+    ],
+    "notes": "Only the four named Immunefi assets are authorized. Supporting out-of-scope code may explain dataflow but cannot be an affected asset. Production authenticated-tail-receive configuration only."
+  },
+  "operator_guidance": {
+    "notes": [
+      "A runnable Foundry or Rust PoC is required. Circuit/AIR PoCs may modify witness, trace, proof generation, or prover tooling, but not constraint code, verifier, verifier data, or the competition-built circuit.",
+      "Treat intended behavior, KI-01 through KI-14, issue #35, repository disclosures before launch, and code-commented limitations as public known issues. Stated 95 to 101.5 bit security targets are intentional and out of scope as primitive attacks.",
+      "Eligible priorities are false-proof acceptance, theft, insolvency, permanent freeze, privacy disclosure, at least 24-hour freeze, and scoped griefing."
+    ]
+  },
+  "resolution": {
+    "method": "official_scope_asset_url"
+  }
+}

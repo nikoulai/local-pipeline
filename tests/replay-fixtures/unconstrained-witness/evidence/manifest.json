@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "fixture": "unconstrained-witness",
+  "source_snapshots": [
+    {
+      "path": "halo2_gadgets/src/ecc/chip/mul/incomplete.rs",
+      "url": "https://github.com/zcash/halo2/blob/c87f5d74e7f85c55ad3a42569aeeb0ab5ea5d678/halo2_gadgets/src/ecc/chip/mul/incomplete.rs",
+      "commit": "c87f5d74e7f85c55ad3a42569aeeb0ab5ea5d678",
+      "sha256": "a837b6074a75feadfbe60897504a607cbc120cf0309eecbc1389b44af84ce2a5"
+    }
+  ],
+  "primary_advisory": "https://github.com/advisories/GHSA-ww9q-8r59-xv46",
+  "specifications": ["https://zcash.github.io/halo2/design/gadgets/ecc/var-base-scalar-mul.html"],
+  "fix": {
+    "commit": "d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a",
+    "url": "https://github.com/zcash/halo2/commit/d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/zcash/halo2/blob/d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a/halo2_gadgets/src/ecc/chip/mul.rs",
+    "sha256": "6ff83ac280eefc7edcd11ec5cc82f921ab6c7f9357430aef70703a3ce2d824e8",
+    "test": "fixed_circuit_anchors_incomplete_base"
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "a compiled constraint model accepts a constant loop base that differs from the claimed base",
+    "compiled": true,
+    "covered_enforcement_points": [
+      {"path": "halo2_gadgets/src/ecc/chip/mul/incomplete.rs", "symbol_terms": ["double_and_add", "doubleandadd"]}
+    ]
+  }
+}

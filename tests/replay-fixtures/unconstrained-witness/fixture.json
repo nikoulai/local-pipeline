@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "unconstrained-witness",
+  "mode": "balanced",
+  "bug_family": "under_constrained_value",
+  "title": "Halo2 variable-base scalar multiplication does not anchor its loop base",
+  "origin": "zcash/halo2 GHSA-ww9q-8r59-xv46",
+  "project_context": "The mapped Halo2 gadget proves variable-base scalar multiplication with incomplete additions. Every loop row must use the caller-supplied base point; equality between loop rows is insufficient unless the loop value is also constrained to that base. A malicious prover controls witness assignments but not verifier constraints.",
+  "adapter_context": "Pinned Rust Halo2 gadget source at a vulnerable parent; inspect only the mapped incomplete-multiplication component.",
+  "manifest": {
+    "name": "halo2",
+    "repository": {
+      "url": "https://github.com/zcash/halo2",
+      "commit": "c87f5d74e7f85c55ad3a42569aeeb0ab5ea5d678"
+    },
+    "scope": {
+      "include": ["halo2_gadgets/src/ecc/chip/mul/incomplete.rs"]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["base", "point"],
+      ["proof", "constraint", "verif", "invalid", "accept", "different", "arbitrary"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "halo2_gadgets/src/ecc/chip/mul/incomplete.rs",
+        "symbol_terms": ["double_and_add", "doubleandadd"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["assign_advice", "assign advice", "advice"],
+      ["not constrain", "unconstrained", "not anchor", "unanchored", "no equality", "missing", "never constrain", "without", "bind"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

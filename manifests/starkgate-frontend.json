@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": "starkgate-frontend",
+  "chain": "generic",
+  "adapter": "generic-source",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://hackenproof.com/programs/starknet-web-and-sc",
+    "checked_at": "2026-11-22T00:00:00Z",
+    "testing_mode": "source-only",
+    "notes": "Operator supplied the active HackenProof Starknet Web & SC program. Its scope explicitly lists the StarkGate main site https://starkgate.starknet.io/. The official starknet-io/starkgate-frontend repository identifies itself as the StarkGate bridge interface and links that same site. Its master HEAD resolved to 29902509d92c0aedaac1fa635bc8782f56fcb8e4 at intake."
+  },
+  "repository": {
+    "url": "https://github.com/starknet-io/starkgate-frontend.git",
+    "commit": "29902509d92c0aedaac1fa635bc8782f56fcb8e4",
+    "pin_source": "refs/heads/master"
+  },
+  "resolution": {
+    "method": "direct_github_url",
+    "scope_targets": [
+      "StarkGate main site",
+      "starkgate.starknet.io",
+      "starkgate-frontend"
+    ]
+  },
+  "scope": {
+    "include": [
+      "workspace/**",
+      "package.json",
+      "pnpm-workspace.yaml",
+      "pnpm-lock.yaml",
+      "turbo.json"
+    ],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/coverage/**",
+      "**/test/**",
+      "**/tests/**",
+      "**/e2e/**",
+      "**/__mocks__/**",
+      "**/*.stories.*",
+      "vendor/**",
+      "third_party/**"
+    ],
+    "notes": "Production frontend source and root workspace manifests for the officially scoped StarkGate main site. Dependencies, generated output, tests, mocks, and live-site interaction are excluded."
+  },
+  "build": {
+    "expected_framework": "generic",
+    "allowed_local_commands": []
+  },
+  "operator_guidance": {
+    "notes": [
+      "Review only the pinned public frontend source. Do not probe or test the live StarkGate site, access user accounts/data, submit transactions, sign messages, use wallets, contact external services, or submit reports.",
+      "Prioritize source-demonstrable cross-principal effects: unsafe bridge transaction construction, recipient/token/amount/network confusion, signing-payload manipulation, persistent injection, and sensitive data exposure. Do not report self-impact, visual-only defects, or best-practice concerns as vulnerabilities.",
+      "This is the web lane of an explicitly requested cross-repository hunt. Record exact contract addresses, chain IDs, token metadata, message fields, recipient and amount assumptions for later correlation with the pinned Solidity and Cairo lanes. External deployment behavior not visible in source remains needs-validation.",
+      "No executable frontend verifier is configured. Candidates without a controller-supported safe local reproduction remain unverified leads.",
+      "Program exclusions include third-party applications, assets not owned by Starknet, social engineering, phishing, outdated-browser-only issues, mixed content, content spoofing without embedded links/HTML, response manipulation without a state change, theoretical issues without demonstration, and scanner-only output."
+    ]
+  }
+}

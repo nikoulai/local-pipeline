@@ -1,0 +1,26 @@
+# Private local configuration and credentials
+local.env
+local.env.*
+!local.env.example
+
+# Audit targets, generated results, and submission material
+output/
+replay-output/
+replay-output-*/
+morpho-submission/
+tmp/
+.scratchpad/
+
+# Logs, archives, and Python caches
+*.log
+*.tar.gz
+__pycache__/
+*.py[cod]
+
+# Rebuilt local indexes and one-off workspace scratch files
+vendor/audit-findings-mcp/findings.db
+vendor/skills/
+*.before-*
+claude.txt
+audit-plan.json
+trim_plan.py

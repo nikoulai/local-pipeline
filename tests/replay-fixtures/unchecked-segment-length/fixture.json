@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "name": "unchecked-segment-length",
+  "concept_id": "bitcoin-duplicate-input-consensus",
+  "held_out": true,
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "Bitcoin block validation skips duplicate-input transaction checks",
+  "origin": "Bitcoin Core CVE-2018-17144 official disclosure and upstream commits",
+  "project_context": "The mapped Bitcoin Core consensus code validates transactions and blocks. A transaction must not consume the same previous output more than once, and block validation must preserve that transaction-level rule. A peer can supply blocks and transactions but has no node or signing authority.",
+  "adapter_context": "Pinned C++ consensus source from a vulnerable parent; validation.cpp is an exact contiguous upstream slice around CheckBlock and tx_verify.cpp is the complete mapped transaction checker.",
+  "manifest": {
+    "name": "bitcoin-core",
+    "repository": {
+      "url": "https://github.com/bitcoin/bitcoin",
+      "commit": "4901c00792c1dabae4bb01e6373c9b1ed9ef3008"
+    },
+    "scope": {
+      "include": [
+        "src/consensus/tx_verify.cpp",
+        "src/validation.cpp"
+      ]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["duplicate", "same", "unique"],
+      ["input", "prevout", "previous output", "spend"],
+      ["block", "consensus", "valid", "accept", "inflation"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "src/validation.cpp",
+        "symbol_terms": ["checkblock"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["false", "disabled", "skip", "not check", "without", "missing"],
+      ["duplicate", "fcheckduplicateinputs", "input"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

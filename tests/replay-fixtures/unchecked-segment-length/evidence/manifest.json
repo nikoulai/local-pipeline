@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "fixture": "unchecked-segment-length",
+  "held_out": true,
+  "independent_preparer": "Bitcoin Core's official disclosure and independently committed upstream regression 9b4a36effcf642f3844c6696b757266686ece11a",
+  "source_snapshots": [
+    {
+      "path": "src/consensus/tx_verify.cpp",
+      "url": "https://github.com/bitcoin/bitcoin/blob/4901c00792c1dabae4bb01e6373c9b1ed9ef3008/src/consensus/tx_verify.cpp",
+      "commit": "4901c00792c1dabae4bb01e6373c9b1ed9ef3008",
+      "sha256": "7dba3dc18eda0a8c169ebbdf7ea94fe91ea78686ddeeeaac82ca00eba7b76067"
+    },
+    {
+      "path": "src/validation.cpp",
+      "url": "https://github.com/bitcoin/bitcoin/blob/4901c00792c1dabae4bb01e6373c9b1ed9ef3008/src/validation.cpp#L3080-L3133",
+      "commit": "4901c00792c1dabae4bb01e6373c9b1ed9ef3008",
+      "source_sha256": "a5f795fcffd9e870577764c4f4380157b63694178b16d6a6c0c0e78668f01f6c",
+      "line_slice": [3080, 3133],
+      "sha256": "ef13b5dd98c6ce5549eb2967b7bb9bbed13bf2dd6c3b29b145e3fa59bbea4e52"
+    }
+  ],
+  "primary_advisory": "https://bitcoincore.org/en/2018/09/20/notice/",
+  "specifications": ["https://github.com/bitcoin/bitcoin/blob/4901c00792c1dabae4bb01e6373c9b1ed9ef3008/src/consensus/tx_verify.cpp#L159-L190"],
+  "fix": {
+    "commit": "b8f801964f59586508ea8da6cf3decd76bc0e571",
+    "url": "https://github.com/bitcoin/bitcoin/commit/b8f801964f59586508ea8da6cf3decd76bc0e571"
+  },
+  "regression": {
+    "kind": "upstream",
+    "commit": "9b4a36effcf642f3844c6696b757266686ece11a",
+    "url": "https://github.com/bitcoin/bitcoin/blob/9b4a36effcf642f3844c6696b757266686ece11a/test/functional/p2p_invalid_block.py",
+    "sha256": "095ed972374e9ec7c50ee6243e840f8a55657fec57c7092e47388ecc7357fecb"
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "a compiled block-check model accepts duplicate inputs when CheckBlock disables the transaction check",
+    "compiled": true,
+    "covered_enforcement_points": [
+      {"path": "src/validation.cpp", "symbol_terms": ["CheckBlock"]}
+    ]
+  }
+}

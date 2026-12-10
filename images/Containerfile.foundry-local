@@ -1,0 +1,24 @@
+FROM --platform=linux/amd64 ghcr.io/foundry-rs/foundry:v1.8.5
+
+USER root
+ENV SVM_ROOT=/opt/svm
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends curl jq; \
+    rm -rf /var/lib/apt/lists/*; \
+    curl -fsSL https://binaries.soliditylang.org/linux-amd64/list.json -o /tmp/solc-list.json; \
+    for version in 0.5.16 0.5.17 0.6.6 0.6.11 0.6.12 0.7.5 0.7.6 0.8.0 0.8.1 0.8.4 0.8.7 0.8.10 0.8.13 0.8.15 0.8.16 0.8.17 0.8.18 0.8.19 0.8.20 0.8.21 0.8.22 0.8.23 0.8.24 0.8.25 0.8.26 0.8.27 0.8.28 0.8.29 0.8.30 0.8.33 0.8.34 0.8.35; do \
+      file="$(jq -er --arg v "$version" '.releases[$v]' /tmp/solc-list.json)"; \
+      expected="$(jq -er --arg p "$file" '.builds[] | select(.path == $p) | .sha256' /tmp/solc-list.json)"; \
+      curl -fsSL "https://binaries.soliditylang.org/linux-amd64/$file" -o "/tmp/solc-$version"; \
+      actual="0x$(sha256sum "/tmp/solc-$version" | awk '{print $1}')"; \
+      test "$actual" = "$expected"; \
+      mkdir -p "$SVM_ROOT/$version"; \
+      install -m 0755 "/tmp/solc-$version" "$SVM_ROOT/$version/solc-$version"; \
+      rm -f "/tmp/solc-$version"; \
+    done; \
+    rm -f /tmp/solc-list.json; \
+    chmod -R a+rX "$SVM_ROOT"
+
+WORKDIR /workspace
+ENTRYPOINT []

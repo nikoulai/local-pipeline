@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "fixture": "guarded-handlers-gap",
+  "source_snapshots": [
+    {
+      "path": "src/Routers/FunctionsRouter.js",
+      "url": "https://github.com/parse-community/parse-server/blob/9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7/src/Routers/FunctionsRouter.js",
+      "commit": "9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7",
+      "sha256": "ea325ed8eaea967d5cbd380e7c89041874051ac29119342e8f4287a89e3c4167"
+    },
+    {
+      "path": "src/Routers/HooksRouter.js",
+      "url": "https://github.com/parse-community/parse-server/blob/9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7/src/Routers/HooksRouter.js",
+      "commit": "9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7",
+      "sha256": "6bc100b910c2bbfe9c93fa2b521f4ee9c8c8e97a6f4ea6246428c61cd5adaa0d"
+    }
+  ],
+  "primary_advisory": "https://github.com/advisories/GHSA-vc89-5g3r-cmhh",
+  "specifications": ["https://docs.parseplatform.org/parse-server/guide/#read-only-master-key"],
+  "fix": {
+    "commit": "6c79da91fc5ec6f2a0bb69a0ca6a886c1585754f",
+    "url": "https://github.com/parse-community/parse-server/commit/6c79da91fc5ec6f2a0bb69a0ca6a886c1585754f"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/parse-community/parse-server/blob/6c79da91fc5ec6f2a0bb69a0ca6a886c1585754f/spec/rest.spec.js",
+    "sha256": "b478b43a7d0050f6c791937dc445f1d1fea1aca0ab3f80ffc043c5a6732c5573"
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "the actual vulnerable handlePost implementation invokes createHook for a read-only request",
+    "compiled": false,
+    "covered_enforcement_points": [
+      {"path": "src/Routers/HooksRouter.js", "symbol_terms": ["handlePost"]}
+    ]
+  }
+}

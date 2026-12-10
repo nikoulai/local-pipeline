@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+export WEB3_HUNTER_LOCAL=1
+export WEB3_HUNTER_ROOT="${WEB3_HUNTER_ROOT:-$HOME/.local/share/web3-hunter}"
+export CODEX_HOME="${CODEX_HOME:-$WEB3_HUNTER_ROOT/codex-home}"
+export HUNT_AGENT_RUNNER="${HUNT_AGENT_RUNNER:-opencode}"
+export OPENCODE_BIN="${OPENCODE_BIN:-$(command -v opencode || true)}"
+export CLAUDE_BIN="${CLAUDE_BIN:-$(command -v claude || true)}"
+export CODEX_BIN="${CODEX_BIN:-$(command -v codex || true)}"
+export HUNT_PODMAN_BIN="${HUNT_PODMAN_BIN:-$(command -v podman || true)}"
+export HUNT_CONTAINER_ARCH="${HUNT_CONTAINER_ARCH:-amd64}"
+export HUNT_SKILLS_ROOT="${HUNT_SKILLS_ROOT:-$HOME/.config/opencode/skills}"
+export PYTHONPATH="$ROOT/bin${PYTHONPATH:+:$PYTHONPATH}"
+if [[ -f "$ROOT/local.env" ]]; then set -a; source "$ROOT/local.env"; set +a; fi
+interval="${HUNT_INTERVAL_SECONDS:-120}"
+discovery_interval="${HUNT_DISCOVERY_SECONDS:-86400}"
+last_discovery=0
+while true; do
+  "$ROOT/bin/hunt_evergreen.py" reconcile || true
+  now="$(date +%s)"
+  if (( now - last_discovery >= discovery_interval )); then
+    "$ROOT/bin/hunt_evergreen.py" discover || true
+    last_discovery="$now"
+  fi
+  "$ROOT/bin/hunt_evergreen.py" tick || true
+  sleep "$interval"
+done

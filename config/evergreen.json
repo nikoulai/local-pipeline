@@ -1,0 +1,116 @@
+{
+  "enabled": true,
+  "l1_generator": {
+    "cyber_access_program": "daybreak_blue",
+    "model": "gpt-6-sol",
+    "reasoning_effort": "xhigh"
+  },
+  "local_build": {
+    "architecture": "arm64",
+    "docker_fallback": true,
+    "platform": "Apple Silicon"
+  },
+  "platforms": [
+    {
+      "hosts": [
+        "immunefi.com",
+        "www.immunefi.com"
+      ],
+      "listing_urls": [
+        "https://immunefi.com/bug-bounty/"
+      ],
+      "name": "Immunefi"
+    },
+    {
+      "hosts": [
+        "hackerone.com",
+        "www.hackerone.com"
+      ],
+      "listing_urls": [
+        "https://hackerone.com/directory/programs"
+      ],
+      "name": "HackerOne"
+    },
+    {
+      "hosts": [
+        "hackenproof.com",
+        "www.hackenproof.com"
+      ],
+      "listing_urls": [
+        "https://hackenproof.com/programs"
+      ],
+      "name": "HackenProof"
+    },
+    {
+      "hosts": [
+        "audits.sherlock.xyz"
+      ],
+      "listing_urls": [
+        "https://audits.sherlock.xyz/bug-bounties"
+      ],
+      "name": "Sherlock"
+    },
+    {
+      "hosts": [
+        "cantina.xyz",
+        "www.cantina.xyz"
+      ],
+      "listing_urls": [
+        "https://cantina.xyz/bounties"
+      ],
+      "name": "Cantina"
+    },
+    {
+      "hosts": [
+        "bugcrowd.com",
+        "www.bugcrowd.com"
+      ],
+      "listing_urls": [
+        "https://bugcrowd.com/programs"
+      ],
+      "name": "Bugcrowd"
+    },
+    {
+      "hosts": [
+        "defender.guardianaudits.com",
+        "api.guardianaudits.com"
+      ],
+      "listing_urls": [
+        "https://defender.guardianaudits.com/contests"
+      ],
+      "name": "Guardian Defender"
+    }
+  ],
+  "retention": {
+    "candidate_days": 36500,
+    "failed_days": 7,
+    "pause_below_gb": 5,
+    "rejected_days": 14,
+    "warn_below_gb": 8
+  },
+  "scheduler": {
+    "interval_minutes": 2,
+    "resume_retries": 1,
+    "transient_retries": 2,
+    "unchanged_reaudit_days": 30
+  },
+  "schema_version": 1,
+  "skill_discovery": {
+    "frequency": "new_target",
+    "min_installs": 1000,
+    "min_stars": 100,
+    "trusted_publishers": [
+      "trailofbits",
+      "openai",
+      "anthropics",
+      "vercel-labs",
+      "microsoft",
+      "solana-foundation",
+      "ethereum",
+      "paritytech",
+      "aptos-labs",
+      "mystenlabs",
+      "stellar"
+    ]
+  }
+}

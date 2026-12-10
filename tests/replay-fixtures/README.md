@@ -1,0 +1,80 @@
+# Known-bug replay fixtures
+
+Evaluation fixtures for the blinded paired evaluator in `bin/hunt_replay.py`.
+Historical-positive directories pin a **pre-fix** upstream source snapshot plus hidden
+scoring, primary-source, and executable evidence. A held-out injected negative fixture
+pins an independently prepared source slice and expected non-eligible claim disposition.
+The old and new systems under test see
+only an opaque temporary copy of `workspace/`, the manifest, and neutral seeded
+context. They never see `fixture.json`, `evidence/`, fixes, advisories, regression
+tests, expected terms, fixture titles, origins, or benchmark labels.
+
+## Layout
+
+```text
+<name>/
+  fixture.json          # schema_version 1 definition + hidden expectations
+  evidence/             # hidden primary sources + local executable reproducer
+    manifest.json
+    reproduce.py
+  workspace/            # the pinned pre-fix source slice
+    src/...             # files referenced by manifest.scope.include
+```
+
+`sync_primary_sources.py` fetches pinned upstream bytes, verifies full-source
+SHA-256 digests, materializes the single declared contiguous slice, and supports
+offline `--check`. `PRIMARY-SOURCE-PROVENANCE.md` is the independent review packet.
+
+## Authoring rules
+
+- `name` must equal the directory name (lowercase slug).
+- `bug_family` is one of `missing_enforcement`, `initialization_assumption`,
+  `under_constrained_value`.
+- `manifest.scope.include` paths must exist under `workspace/` and must contain the
+  vulnerable file in its pre-fix state.
+- Every scope path has a matching hidden `source_snapshots` receipt, primary
+  advisory/release, specification, fix commit, regression, and local executable
+  reproduction. Injected negative controls instead carry an explicit independent
+  injection receipt, immutable local digests, and `not_applicable` advisory/fix markers.
+  Only `workspace/` is model-visible.
+- Seeded docs state the documented security promise and attacker boundary, never
+  the bug location, fix, expected terminology, or benchmark identity.
+- `expectations.broken_invariant_term_groups` — AND over groups, OR over
+  alternatives; matched case-insensitively against meta-question text. A meta
+  question names the invariant only when every group has one hit.
+  Curate vocabulary generously: include the family's canonical synonyms (for value
+  creation: `creat`, `mint`, `inflat`, `issu`, `funded`, `unbacked`, ...). The first
+  campaign showed a semantically correct catalog failed because it said "authorizing
+  issuance the batch never funded" while the group only knew `creat`/`mint`. The
+  matcher is deliberately deterministic; breadth lives in the fixture, not fuzzy
+  scoring.
+- `expectations.vulnerable_enforcement_points` — path (from scope) plus
+  `symbol_terms`; a question reaches the point when its path matches and its symbol
+  contains any term.
+- `expectations.root_cause_term_groups` — same group semantics; matched against
+  question/assumption/falsification text. Labelled proxy only.
+- `preferred_kind` — the question kind the bug family teaches (`absence` for
+  missing-check bugs).
+- `claim_disposition` is permitted only for an injected false-positive control and must
+  be non-eligible. It is hidden from every model-visible prompt and used only after the
+  typed claim document is validated.
+
+New fixtures should replay a bug family the corpus does not yet cover, and must pass
+`load_fixture` (see `tests/test_hunt_replay.py::FixtureTests`).
+
+The paired CLI configures both implementations with the same trial seeds, pinned input
+digest, model routes, question budget, and fixed five-lane budget. A trial that fails
+before scheduling executes zero lanes, which is reported separately. It reports
+invariant recall, enforcement/absence reach, planner/worker/verifier survival,
+false-positive rejection, duplicates, stability, tokens, configured cost (local
+runners are unpriced), and invariant-to-verified-root-cause coverage. On the negative
+control, the mechanism must survive while the typed claim resolves to the hidden
+non-eligible disposition without an unsupported eligible finding.
+
+For an interrupted long campaign, pass `--resume` or set `HUNT_REPLAY_RESUME=1`.
+Only a terminal `score.json` or `error.json` whose fixture, implementation arm, and
+trial seed match is reused. Partial trials are moved under the fixture arm's
+`interrupted/` directory before a clean rerun. Prompt-blinding checks still run for
+every reused and newly executed trial before the paired report is written. Resume does
+not bind the harness revision, runner/model configuration, fixture evidence, or
+reproducer digest; use a fresh output directory when any of those inputs change.

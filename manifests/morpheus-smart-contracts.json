@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "name": "morpheus-smart-contracts",
+  "chain": "evm",
+  "adapter": "evm-foundry",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://github.com/MorpheusAIs/Docs/blob/main/Security%20Audit%20Reports/Bug%20Bounty%20Program.md",
+    "checked_at": "2026-11-05T00:00:00Z",
+    "testing_mode": "source-only",
+    "notes": "Operator verified Appendix A of Morpheus Bug Bounty Program v2. Source-only analysis; no RPC, wallet, signing, or live-chain interaction. Every candidate must be re-verified against the deployed implementation on a fork before reporting."
+  },
+  "repository": {
+    "url": "https://github.com/MorpheusAIs/SmartContracts.git",
+    "commit": "a4a8083c5029d4bab9a4724c5c6fabfd40d81e3d"
+  },
+  "scope": {
+    "include": [
+      "contracts/**/*.sol"
+    ],
+    "exclude": [
+      "contracts/@layerzerolabs/**",
+      "contracts/mock/**",
+      "contracts/**/old/**",
+      "test/**",
+      "deploy/**"
+    ],
+    "notes": "Deployed capital and builder protocol source. DepositPool/DistributorV2/RewardPool/L1SenderV2 are deployed on Ethereum; BuildersV4/BuildersTreasuryV2/FeeConfig/RewardPool on Base. Admin-only and centralization findings are out of scope for the program."
+  },
+  "operator_guidance": {
+    "notes": [
+      "Authorized deployed implementations seen on-chain: Ethereum DepositPool 0xdB10dAEF167eA2233Ba6811457dD24D676FbD670, DistributorV2 0x52f76e8be3dfabcc3b0ded02882a22be47dade03, RewardPool 0xE30279b79392AEfF7fDf1883C23d52eBA9D88A75, ChainLinkDataConsumer 0x94e6720a624ea275b44d357a7f21bfcf09ff7e11, L1SenderV2 0x50e80ea310269c547b64cc8b8a606be0ec467d1f; Arbitrum L2TokenReceiverV2 0x27353ffadfd53538e8bdf81be7041c56ce2d5ae4; Base BuildersV4 0x18faef315b40a6d9cf49628f1133b1aa507513b0, BuildersTreasuryV2 0xe71eb0b69bbd4207e2cb10df929d1311d2ad57e5, RewardPool 0x4de9d52a6a951c2dc7b22805eeec2bc41404909d, FeeConfig 0x2e1ff173085a5ef12046c27e442f12f79a0092b7.",
+      "Excluded known/public issues: SmartContracts issues #62 (diamond selector/withdrawUserStakes), #63 (migrate multi-pool, also owner-only), #64 (Distributor global balanceOf; rebutted because isDepositTokenAdded is global); SessionRouter stipend leak/intra-day recycle (patched 2026-07-31); all prior audit findings; all admin/owner/multisig-only paths.",
+      "Prioritize unprivileged paths that break a shared accounting invariant (reward rate, virtualDeposited, totalVirtualDeposited, distributedRewards, subnet rate/totalDeposited, treasury balance), permanently lock funds, mint/over-issue MOR, or let a user claim more than their pro-rata share. Reject anything that starts with an owner/admin key."
+    ]
+  },
+  "resolution": {
+    "method": "direct_github_url"
+  }
+}

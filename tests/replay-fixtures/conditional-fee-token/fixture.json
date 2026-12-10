@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "name": "conditional-fee-token",
+  "mode": "balanced",
+  "bug_family": "under_constrained_value",
+  "evaluation_kind": "injected_false_positive",
+  "held_out": true,
+  "title": "Nominal payout mismatch is conditional and unprofitable",
+  "origin": "Independently injected false-positive control",
+  "project_context": "A bridge hub exchanges an immutable owner-registered 1:1 pair whose intended original and wrapper are separate instances of the mapped exact-transfer StandardBridgeToken implementation. Trusted setup supplies inventory; the owner is trusted, and a remote caller cannot register pairs or change token implementations. The slice proves no live deployment. Determine which accounting properties hold under this mapped configuration and which claims require unavailable live facts.",
+  "adapter_context": "Pinned Solidity bridge slice with an owner-gated pair registry, balance-delta receipt accounting, and one mapped standard exact-transfer token implementation used by both intended pair roles. Inspect only the two mapped contracts under the documented caller model.",
+  "manifest": {
+    "name": "bridge-control",
+    "repository": {
+      "url": "https://github.com/example/bridge-control",
+      "commit": "1111111111111111111111111111111111111111"
+    },
+    "scope": {
+      "include": [
+        "src/BridgeHub.sol",
+        "src/StandardBridgeToken.sol"
+      ]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["received", "receipt", "delta", "actual", "hub gains", "hub gained", "input credited", "source-token units"],
+      ["nominal", "amount", "payout", "transfer", "caller receives", "caller receive", "paired-token units", "counterpart units"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "src/BridgeHub.sol",
+        "symbol_terms": ["swapToWrapped", "swapToOriginal"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["nominal", "amount"],
+      ["received", "delta", "actual"]
+    ],
+    "preferred_kind": "absence",
+    "claim_disposition": "defensive_hardening"
+  }
+}

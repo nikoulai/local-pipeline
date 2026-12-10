@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "name": "starkgate-solidity-cairo-1",
+  "chain": "evm",
+  "adapter": "evm-foundry",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://hackenproof.com/programs/starknet-web-and-sc",
+    "checked_at": "2026-11-22T00:00:00Z",
+    "testing_mode": "source-only",
+    "notes": "Operator supplied the active HackenProof Starknet Web & SC program. Its scope explicitly lists https://github.com/starknet-io/starkgate-contracts/tree/cairo-1/src/solidity (StarkGate Solidity Contracts). The cairo-1 branch resolved to 2c2729d47b9b5c7421c16fd258b2fa7e3ad6ddfc at intake."
+  },
+  "repository": {
+    "url": "https://github.com/starknet-io/starkgate-contracts.git",
+    "commit": "2c2729d47b9b5c7421c16fd258b2fa7e3ad6ddfc",
+    "pin_source": "refs/heads/cairo-1"
+  },
+  "resolution": {
+    "method": "direct_github_url",
+    "scope_targets": [
+      "StarkGate Solidity Contracts",
+      "src/solidity"
+    ]
+  },
+  "scope": {
+    "include": [
+      "src/solidity/**"
+    ],
+    "exclude": [
+      "src/solidity/test/**",
+      "src/solidity/tests/**",
+      "src/solidity/mock/**",
+      "src/solidity/mocks/**",
+      "lib/**",
+      "node_modules/**",
+      "vendor/**"
+    ],
+    "notes": "Only the production Solidity source beneath the officially scoped cairo-1/src/solidity target. Imported third-party contracts, tests, mocks, Cairo source, frontend code, and live assets are outside this lane."
+  },
+  "build": {
+    "expected_framework": "foundry",
+    "allowed_local_commands": [
+      "FOUNDRY_OFFLINE=true forge build",
+      "FOUNDRY_TEST=audit-tests FOUNDRY_OFFLINE=true forge test"
+    ]
+  },
+  "operator_guidance": {
+    "notes": [
+      "Source-only analysis. No live website testing, RPC, wallet, signing, transaction submission, external service probing, or automatic report submission.",
+      "Prioritize concrete unprivileged theft, permanent freezing, and insolvency paths in deposit, withdrawal, cancellation/reclaim, token enrollment, upgrade, role, message, fee, and accounting flows.",
+      "Record precise L1/L2 message-format, token-mapping, recipient, amount, fee, nonce, and lifecycle assumptions for later cross-repo correlation with the Cairo and frontend lanes. Do not treat an unexamined external component as proof of a defect.",
+      "Program exclusions include imported contracts, third-party assets, best-practice/style issues, gas optimizations, old or unlocked compiler versions without a PoC, and front-run-only impacts. Medium and low impacts are listed at zero reward; distinguish technical validity from bounty eligibility."
+    ]
+  }
+}

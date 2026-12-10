@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "name": "starkgate-cairo-cairo-1",
+  "chain": "generic",
+  "adapter": "generic-source",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://hackenproof.com/programs/starknet-web-and-sc",
+    "checked_at": "2026-11-22T00:00:00Z",
+    "testing_mode": "source-only",
+    "notes": "Operator supplied the active HackenProof Starknet Web & SC program. Its scope explicitly lists https://github.com/starknet-io/starkgate-contracts/tree/cairo-1/src/cairo (StarkGate Cairo Contracts). The cairo-1 branch resolved to 2c2729d47b9b5c7421c16fd258b2fa7e3ad6ddfc at intake."
+  },
+  "repository": {
+    "url": "https://github.com/starknet-io/starkgate-contracts.git",
+    "commit": "2c2729d47b9b5c7421c16fd258b2fa7e3ad6ddfc",
+    "pin_source": "refs/heads/cairo-1"
+  },
+  "resolution": {
+    "method": "direct_github_url",
+    "scope_targets": [
+      "StarkGate Cairo Contracts",
+      "src/cairo"
+    ]
+  },
+  "scope": {
+    "include": [
+      "src/cairo/**"
+    ],
+    "exclude": [
+      "src/cairo/test/**",
+      "src/cairo/tests/**",
+      "src/cairo/mock/**",
+      "src/cairo/mocks/**",
+      "target/**",
+      "vendor/**",
+      "third_party/**"
+    ],
+    "notes": "Only the production Cairo source beneath the officially scoped cairo-1/src/cairo target. Tests, mocks, dependencies, Solidity source, frontend code, and live assets are outside this lane."
+  },
+  "build": {
+    "expected_framework": "generic",
+    "allowed_local_commands": []
+  },
+  "operator_guidance": {
+    "notes": [
+      "Source-only analysis. No live website testing, RPC, wallet, signing, transaction submission, external service probing, or automatic report submission.",
+      "Prioritize concrete unprivileged theft, permanent freezing, and insolvency paths in deposits, withdrawals, token registration/mapping, roles, upgrades, messages, fees, amount conversion, and withdrawal-limit accounting.",
+      "This is the Cairo lane of an explicitly requested cross-repository hunt. Record exact L1/L2 message encoding, selector, token identity, recipient, amount, fee, nonce, and lifecycle assumptions for correlation with the separate Solidity and frontend lanes. Do not read or claim evidence from files outside this manifest scope.",
+      "No Cairo verifier image is configured. Unless the controller selects an available executable verifier, candidates remain unverified leads requiring safe local reproduction.",
+      "Program exclusions include imported contracts, third-party assets, best-practice/style issues, gas optimizations, old or unlocked compiler versions without a PoC, and front-run-only impacts. Medium and low impacts are listed at zero reward; distinguish technical validity from bounty eligibility."
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+export WEB3_HUNTER_LOCAL=1
+export WEB3_HUNTER_ROOT="${WEB3_HUNTER_ROOT:-$HOME/.local/share/web3-hunter}"
+export CODEX_HOME="${CODEX_HOME:-$WEB3_HUNTER_ROOT/codex-home}"
+export HUNT_AGENT_RUNNER="${HUNT_AGENT_RUNNER:-opencode}"
+export OPENCODE_BIN="${OPENCODE_BIN:-$(command -v opencode || true)}"
+export CLAUDE_BIN="${CLAUDE_BIN:-$(command -v claude || true)}"
+export CODEX_BIN="${CODEX_BIN:-$(command -v codex || true)}"
+export HUNT_PODMAN_BIN="${HUNT_PODMAN_BIN:-$(command -v podman || true)}"
+export HUNT_CONTAINER_ARCH="${HUNT_CONTAINER_ARCH:-amd64}"
+export HUNT_SKILLS_ROOT="${HUNT_SKILLS_ROOT:-$HOME/.config/opencode/skills}"
+export PYTHONPATH="$ROOT/bin${PYTHONPATH:+:$PYTHONPATH}"
+if [[ -f "$ROOT/local.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$ROOT/local.env"
+  set +a
+fi
+# python.org builds of Python ship without a CA bundle, which breaks urllib HTTPS (scope fetch,
+# GitHub language detection). Fall back to the macOS system bundle unless the user set one.
+if [[ -z "${SSL_CERT_FILE:-}" && -f /etc/ssl/cert.pem ]]; then
+  export SSL_CERT_FILE=/etc/ssl/cert.pem
+fi
+exec "$ROOT/bin/huntctl.py" "$@"

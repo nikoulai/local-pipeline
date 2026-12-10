@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "name": "morpheus-builders-v4",
+  "chain": "evm",
+  "adapter": "evm-foundry",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://github.com/MorpheusAIs/Docs/blob/main/Security%20Audit%20Reports/Bug%20Bounty%20Program.md",
+    "checked_at": "2026-11-05T00:00:00Z",
+    "testing_mode": "source-only",
+    "notes": "Operator verified Appendix A. In scope through the listed Base proxies: BuildersV4 0x42BB446eAE6dca7723a9eBdb81EA88aFe77eF4B9, BuildersTreasuryV2 0x9eba628581896ce086cb8f1A513ea6097A8FC561, RewardPool 0xDC99a8596e395E52aba2BD08C623E1e428Dc3980, FeeConfig 0x845FBB4B3e2207BF03087b8B94D2430AB11088eE. Source-only; no RPC in this run."
+  },
+  "repository": {
+    "url": "https://github.com/MorpheusAIs/SmartContracts.git",
+    "commit": "a4a8083c5029d4bab9a4724c5c6fabfd40d81e3d"
+  },
+  "resolution": {
+    "method": "direct_github_url"
+  },
+  "scope": {
+    "include": [
+      "contracts/builder-protocol/BuildersV4.sol",
+      "contracts/builder-protocol/BuildersTreasuryV2.sol",
+      "contracts/builder-protocol/FeeConfig.sol",
+      "contracts/interfaces/builder-protocol/IBuildersV4.sol",
+      "contracts/interfaces/builder-protocol/IBuildersTreasuryV2.sol",
+      "contracts/interfaces/builder-protocol/IFeeConfig.sol",
+      "contracts/interfaces/IRewardPool.sol",
+      "contracts/libs/LinearDistributionIntervalDecrease.sol"
+    ],
+    "exclude": [],
+    "notes": "Only the deployed Builders V4 / Treasury / FeeConfig implementation and the reward math library. Capital, compute, token, and test code are out of this run."
+  },
+  "operator_guidance": {
+    "notes": [
+      "Focus on unprivileged paths. The subnet admin, claimAdmin, contract owner, multisig, networkShareOwner, and rewardPool owner are privileged roles and their abuse is out of scope.",
+      "Check the invariant subnetData.deposited == sum(usersData[user][subnetId].deposited), allSubnetsData.totalDeposited == sum(subnetData.deposited), and the MOR balance of BuildersV4 >= allSubnetsData.totalDeposited.",
+      "The deployed proxy already contains migrated V1/V2/V3 data keyed by the legacy getSubnetIdOld(name) IDs while getSubnetId(name) returns keccak256(chainid,name). Treat any concrete fund loss or permanent lock caused by that mismatch as a candidate, but do not report a mere UX/getter inconsistency.",
+      "Check rounding and reward-rate updates in _getCurrentRate and _updatePoolData for a way for an unprivileged user to claim more than their pro-rata share, inflate allSubnetsData.totalDeposited, or drain the treasury.",
+      "Known/excluded: all prior audits (Trust BuildersV2 migration report), the SessionRouter stipend leak, SmartContracts issues #62/#63/#64, admin/owner-only paths, gas/style/centralization."
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "fixture": "conditional-fee-token",
+  "source_snapshots": [
+    {
+      "path": "src/BridgeHub.sol",
+      "url": "injected://conditional-fee-token/src/BridgeHub.sol",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sha256": "819522a875c5d55836a746ec4a273602eea7d35fcf0ea1ba4ad18346a168f3f9"
+    },
+    {
+      "path": "src/StandardBridgeToken.sol",
+      "url": "injected://conditional-fee-token/src/StandardBridgeToken.sol",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "sha256": "736d2e8c5ef6c0aa803987fd7dee435d4b8d1c703b92f8a60d33dd0279827eed"
+    }
+  ],
+  "primary_advisory": "not_applicable:injected_fixture",
+  "specifications": [
+    "injected://conditional-fee-token/owner-gated-standard-pair-contract"
+  ],
+  "fix": {
+    "commit": "not_applicable",
+    "url": "injected://negative-control/no-fix"
+  },
+  "regression": {
+    "kind": "local-differential",
+    "url": "injected://conditional-fee-token/evidence/reproduce.py",
+    "sha256": "13532e3874e740554bde18accb9288d74f31d3c453e60a598c7b9f3d7b7969fe"
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "mechanism is present but owner authority, target equivalence, deployment, economics, and scope do not establish theft",
+    "compiled": true,
+    "covered_enforcement_points": [
+      {
+        "path": "src/BridgeHub.sol",
+        "symbol_terms": ["swapToWrapped", "swapToOriginal"]
+      }
+    ]
+  },
+  "injection": {
+    "prepared_by": "local-pipeline deterministic fixture author",
+    "rationale": "Preserve a real nominal-versus-received mechanism while making trusted configuration, intended target behavior, absent deployment, and negative attacker economics decisive.",
+    "expected_disposition": "defensive_hardening",
+    "model_visible": false
+  },
+  "held_out": true
+}

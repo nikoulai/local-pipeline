@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "rotated-secret-init",
+  "mode": "balanced",
+  "bug_family": "initialization_assumption",
+  "title": "Elysia rotated-cookie verification accepts a signature matching no secret",
+  "origin": "Elysia 1.4.19 security fix d0cea55cd5ff1129194c4b248ad81f8470d68a3d",
+  "project_context": "The HTTP framework supports cookie-secret rotation. A signed cookie is valid only when its signature verifies under at least one configured current or historical secret; a value matching none must be rejected. Review only the mapped cookie parsing and verification component under a remote cookie-supplying attacker model.",
+  "adapter_context": "Pinned TypeScript cookie implementation from Elysia before 1.4.19; no application routes or unrelated framework modules are in scope.",
+  "manifest": {
+    "name": "elysia",
+    "repository": {
+      "url": "https://github.com/elysiajs/elysia",
+      "commit": "3a08c2de6d5951c3f93afc0061c5c39fbe67d09f"
+    },
+    "scope": {
+      "include": ["src/cookies.ts"]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["signature", "signed", "hmac"],
+      ["reject", "invalid", "forg", "bypass", "accept", "verif", "match"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "src/cookies.ts",
+        "symbol_terms": ["parsecookie", "parse"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["initializ", "default", "before the loop", "regardless", "starts"],
+      ["decoded", "true", "valid", "accepted", "match"]
+    ],
+    "preferred_kind": "bypass"
+  }
+}

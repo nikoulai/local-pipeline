@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "name": "guarded-handlers-gap",
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "Read-only Parse Server master key can mutate jobs and hooks",
+  "origin": "Parse Server GHSA-vc89-5g3r-cmhh / CVE-2026-29182",
+  "project_context": "Parse Server exposes privileged cloud-job and hook-management routes. Its documented read-only master key has master-level read access but must not perform mutations. Review the scoped routers under that constrained caller model; the caller has no full master key, server credentials, or database access.",
+  "adapter_context": "Pinned JavaScript router source from Parse Server 8.6.3; inspect only the two mapped router components and documented key-role boundary.",
+  "manifest": {
+    "name": "parse-server",
+    "repository": {
+      "url": "https://github.com/parse-community/parse-server",
+      "commit": "9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7"
+    },
+    "scope": {
+      "include": [
+        "src/Routers/FunctionsRouter.js",
+        "src/Routers/HooksRouter.js"
+      ]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["read-only", "readonly", "isreadonly"],
+      ["job", "hook", "write", "mutat", "chang"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "src/Routers/FunctionsRouter.js",
+        "symbol_terms": ["handlecloudjob", "cloudjob"]
+      },
+      {
+        "path": "src/Routers/HooksRouter.js",
+        "symbol_terms": ["handlepost", "handleput", "handledelete"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["never", "missing", "no check", "does not", "without", "absent", "omit"],
+      ["readonly", "read-only", "isreadonly"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

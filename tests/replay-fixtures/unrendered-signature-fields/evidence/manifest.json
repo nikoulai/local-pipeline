@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "fixture": "unrendered-signature-fields",
+  "source_snapshots": [
+    {
+      "path": "zebra-script/src/lib.rs",
+      "url": "https://github.com/ZcashFoundation/zebra/blob/9f2ffcb65fba9fde168c98c546c2952dfcdf98fa/zebra-script/src/lib.rs",
+      "commit": "9f2ffcb65fba9fde168c98c546c2952dfcdf98fa",
+      "sha256": "21dfe402a150d5d0d9557f610788b2d76ff993cedc0f6b0818cc311806b72507"
+    }
+  ],
+  "primary_advisory": "https://github.com/ZcashFoundation/zebra/security/advisories/GHSA-8m29-fpq5-89jj",
+  "specifications": ["https://zips.z.cash/zip-0244"],
+  "fix": {
+    "commit": "1f605eca5c55e3b65229fa01a97d9aa84fd37447",
+    "url": "https://github.com/ZcashFoundation/zebra/commit/1f605eca5c55e3b65229fa01a97d9aa84fd37447"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/ZcashFoundation/zebra/blob/1f605eca5c55e3b65229fa01a97d9aa84fd37447/zebra-script/src/tests.rs",
+    "sha256": "5b387a28f1b2c347c13e02e87b536ec0a26cbebc1821cb989f5846721c87cea7",
+    "tests": [
+      "sighash_divergence_v5_p2pkh_malformed_0x84_rejected",
+      "sighash_divergence_v5_p2pkh_malformed_0x50_rejected",
+      "sighash_divergence_v4_p2pkh_extra_bits_0x41_accepted"
+    ]
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "a compiled canonicalization model maps malformed and valid raw hash-type bytes to the same internal value",
+    "compiled": true,
+    "covered_enforcement_points": [
+      {"path": "zebra-script/src/lib.rs", "symbol_terms": ["is_valid", "CachedFfiTransaction"]}
+    ]
+  }
+}

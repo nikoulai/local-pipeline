@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "name": "chia-blockchain",
+  "chain": "chia",
+  "adapter": "chia-node",
+  "authorization": {
+    "confirmed": true,
+    "source_url": "https://github.com/Chia-Network/chia-blockchain",
+    "testing_mode": "source-only"
+  },
+  "repository": {
+    "url": "https://github.com/Chia-Network/chia-blockchain.git",
+    "commit": "2e906ab5cade2056c268a960dd5118c848c7c69d"
+  },
+  "scope": {
+    "include": [
+      "chia/consensus/*",
+      "chia/daemon/*",
+      "chia/data_layer/*",
+      "chia/data_layer/util/*",
+      "chia/farmer/*",
+      "chia/full_node/*",
+      "chia/full_node/util/*",
+      "chia/harvester/*",
+      "chia/protocols/*",
+      "chia/rpc/*",
+      "chia/server/*",
+      "chia/simulator/*",
+      "chia/solver/*",
+      "chia/timelord/*",
+      "chia/types/*",
+      "chia/types/blockchain_format/*",
+      "chia/util/*",
+      "chia/wallet/*",
+      "chia/wallet/cat_wallet/*",
+      "chia/wallet/db_wallet/*",
+      "chia/wallet/did_wallet/*",
+      "chia/wallet/nft_wallet/*",
+      "chia/wallet/plotnft_wallet/*",
+      "chia/wallet/puzzles/*",
+      "chia/wallet/puzzles/clawback/*",
+      "chia/wallet/puzzles/custody/*",
+      "chia/wallet/remote_wallet/*",
+      "chia/wallet/trading/*",
+      "chia/wallet/util/*",
+      "chia/wallet/vc_wallet/*"
+    ],
+    "exclude": [
+      "chia/_tests",
+      "build_scripts",
+      "tests",
+      "docs",
+      ".github",
+      "**/__pycache__/**"
+    ]
+  },
+  "operator_guidance": {
+    "notes": [
+      "Prioritize consensus-divergence and authorization-boundary classes; the operator has already verified F-A2-05 (weight-proof DoS, Medium) and retracted the wallet-RPC and solver claims.",
+      "Known-lead exclusions: wallet RPC fingerprint authorization (single-principal design, retracted); solver unauthenticated DoS (trusted_peers_only default, retracted); harvester request_signatures (farmer-gated, unreachable).",
+      "chia_rs is pinned at 0.53.0; the Rust consensus crate source is available at github.com/Chia-Network/chia_rs tag 0.53.0 for boundary cross-checks.",
+      "Scope selection: the manifest include patterns define the complete authorized source-only scope of this repository. For file-scope mapping, select `all_candidates` with an empty files list (the whole manifest include set is in scope)."
+    ]
+  }
+}

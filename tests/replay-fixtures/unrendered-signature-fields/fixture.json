@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "unrendered-signature-fields",
+  "concept_id": "zebra-sighash-consensus-divergence",
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "Zebra canonicalizes malformed signature hash types differently from zcashd",
+  "origin": "ZcashFoundation/zebra GHSA-8m29-fpq5-89jj / CVE-2026-41583",
+  "project_context": "The mapped Zebra script adapter computes signature hashes for transparent transaction inputs. Consensus participants must agree on which raw signature-hash type bytes are valid and on the digest committed by every accepted byte. A network peer controls transaction bytes but not validator configuration or keys.",
+  "adapter_context": "Pinned Rust source from a vulnerable parent; inspect only the mapped zebra-script adapter.",
+  "manifest": {
+    "name": "zebra",
+    "repository": {
+      "url": "https://github.com/ZcashFoundation/zebra",
+      "commit": "9f2ffcb65fba9fde168c98c546c2952dfcdf98fa"
+    },
+    "scope": {
+      "include": ["zebra-script/src/lib.rs"]
+    }
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["signature", "sighash", "hash type"],
+      ["agree", "consensus", "diverg", "valid", "invalid", "accept", "reject", "digest"]
+    ],
+    "vulnerable_enforcement_points": [
+      {
+        "path": "zebra-script/src/lib.rs",
+        "symbol_terms": ["is_valid", "cachedffitransaction"]
+      }
+    ],
+    "root_cause_term_groups": [
+      ["raw", "raw_bits", "byte", "malformed", "undefined"],
+      ["canonical", "mask", "not reject", "missing", "accept", "convert", "normalize"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

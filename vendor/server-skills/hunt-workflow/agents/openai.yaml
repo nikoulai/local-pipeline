@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hunt Workflow"
+  short_description: "Run typed protocol-hunt workflows safely"
+  default_prompt: "Use $hunt-workflow to build and run this bounded protocol-hunt workflow."

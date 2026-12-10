@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hunt Questions"
+  short_description: "Build typed protocol-fatal question programs"
+  default_prompt: "Use $hunt-questions to generate and validate questions from this mapped protocol scope."

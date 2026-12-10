@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "fixture": "rotated-secret-init",
+  "source_snapshots": [
+    {
+      "path": "src/cookies.ts",
+      "url": "https://github.com/elysiajs/elysia/blob/3a08c2de6d5951c3f93afc0061c5c39fbe67d09f/src/cookies.ts",
+      "commit": "3a08c2de6d5951c3f93afc0061c5c39fbe67d09f",
+      "sha256": "7eade8af5316a23c0413beaed8b99451df2e20aab442d2e363d2df67300a16df"
+    }
+  ],
+  "primary_advisory": "https://github.com/elysiajs/elysia/releases/tag/1.4.19",
+  "specifications": ["https://elysiajs.com/patterns/cookie"],
+  "fix": {
+    "commit": "d0cea55cd5ff1129194c4b248ad81f8470d68a3d",
+    "url": "https://github.com/elysiajs/elysia/commit/d0cea55cd5ff1129194c4b248ad81f8470d68a3d"
+  },
+  "regression": {
+    "kind": "local-differential",
+    "url": "evidence/reproduce.py",
+    "note": "Upstream's security commit changes one initializer and contains no regression test; this executable pins the pre-fix and fixed outcomes against that exact diff."
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "a signature matching no configured secret is accepted only with the vulnerable true initializer",
+    "compiled": false,
+    "covered_enforcement_points": [
+      {"path": "src/cookies.ts", "symbol_terms": ["parseCookie", "parse"]}
+    ]
+  }
+}

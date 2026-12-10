@@ -1,0 +1,48 @@
+default_permissions = "web3-audit-readonly"
+project_doc_max_bytes = 0
+project_doc_fallback_filenames = []
+web_search = "disabled"
+
+[features]
+cli_daybreak = true
+
+[agents]
+enabled = false
+
+[shell_environment_policy]
+inherit = "core"
+ignore_default_excludes = false
+
+[shell_environment_policy.filters]
+"ANTHROPIC_*" = "exclude"
+"AWS_*" = "exclude"
+"CODEX_*" = "exclude"
+"DEEPSEEK_*" = "exclude"
+"OPENAI_*" = "exclude"
+"OPENCODE_*" = "exclude"
+"TELEGRAM_*" = "exclude"
+
+[permissions.web3-audit-readonly]
+description = "Read only the active audit workspace; deny credentials and host state."
+extends = ":read-only"
+
+[permissions.web3-audit-readonly.filesystem]
+":root" = "deny"
+":minimal" = "read"
+"@CODEX_HOME@" = "deny"
+"@CODEX_HOME@/auth.json" = "deny"
+"@OPENCODE_HOME@" = "deny"
+"@SSH_HOME@" = "deny"
+"/root" = "deny"
+"~/**/*.env" = "deny"
+"~/**/.env" = "deny"
+glob_scan_max_depth = 8
+
+[permissions.web3-audit-readonly.filesystem.":workspace_roots"]
+"." = "read"
+".git" = "deny"
+"~/**/*.env" = "deny"
+"~/**/.env" = "deny"
+
+[permissions.web3-audit-readonly.network]
+enabled = false

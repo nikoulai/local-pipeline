@@ -1,0 +1,4 @@
+interface:
+  display_name: "Hunt Goal"
+  short_description: "Create one evidence-bounded hunt goal"
+  default_prompt: "Use $hunt-goal to create one bounded goal from the accepted hunt artifacts."

@@ -1,0 +1,29 @@
+FROM localhost/web3-hunter-foundry:1.0.1
+
+USER root
+ENV SVM_ROOT=/opt/svm
+
+RUN set -eux; \
+    curl -fsSL https://binaries.soliditylang.org/linux-amd64/list.json -o /tmp/solc-list.json; \
+    file="$(jq -r '.releases["0.8.34"] // empty' /tmp/solc-list.json)"; \
+    test -n "$file"; \
+    expected="$(jq -r --arg path "$file" '.builds[] | select(.path == $path) | .sha256' /tmp/solc-list.json)"; \
+    test -n "$expected"; \
+    curl -fsSL "https://binaries.soliditylang.org/linux-amd64/$file" -o /tmp/solc-0.8.34; \
+    actual="0x$(sha256sum /tmp/solc-0.8.34 | awk '{print $1}')"; \
+    test "$actual" = "$expected"; \
+    mkdir -p "$SVM_ROOT/0.8.34"; \
+    install -m 0755 /tmp/solc-0.8.34 "$SVM_ROOT/0.8.34/solc-0.8.34"; \
+    rm -f /tmp/solc-0.8.34 /tmp/solc-list.json; \
+    chmod -R a+rX "$SVM_ROOT/0.8.34"
+
+RUN set -eux; \
+    mkdir -p /tmp/solc834-check/src; \
+    printf '[profile.default]\nsolc_version="0.8.34"\nevm_version="cancun"\n' > /tmp/solc834-check/foundry.toml; \
+    printf '// SPDX-License-Identifier: MIT\npragma solidity =0.8.34;\ncontract T { function f() external pure returns (uint256) { return 1; } }\n' > /tmp/solc834-check/src/T.sol; \
+    cd /tmp/solc834-check; \
+    forge build; \
+    rm -rf /tmp/solc834-check
+
+WORKDIR /workspace
+ENTRYPOINT []
