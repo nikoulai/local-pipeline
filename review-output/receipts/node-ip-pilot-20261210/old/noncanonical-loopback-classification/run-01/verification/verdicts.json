@@ -1,0 +1,87 @@
+[
+  {
+    "evidence": [
+      "lib/ip.js:308-319 The disjunction can return false for unrecognized text because no branch validates address identity.",
+      "lib/ip.js:322-324 Every false private result is inverted to true, without a separate unknown or invalid result."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 0,
+      "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+    },
+    "question_id": "qi-001",
+    "root_cause": "The gate negates a private-text match without first requiring a complete, successful address parse.",
+    "schema_version": 1,
+    "status": "confirmed-executable",
+    "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+  },
+  {
+    "evidence": [
+      "lib/ip.js:316-319 The sole link-local rule fixes a whole IPv6 hextet and does not implement fe80::/10.",
+      "lib/ip.js:322-324 There is no subsequent prefix check before returning public."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 0,
+      "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+    },
+    "question_id": "qi-001",
+    "root_cause": "The IPv6 link-local rule compares a fixed 16-bit textual hextet instead of testing membership in the complete 10-bit link-local prefix.",
+    "schema_version": 1,
+    "status": "confirmed-executable",
+    "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+  },
+  {
+    "evidence": [
+      "lib/ip.js:309-315 Mapped IPv4 special handling recognizes a particular textual wrapper instead of inspecting the IPv6 mapping prefix and embedded IPv4 bytes.",
+      "lib/ip.js:318 The native IPv6 loopback branch compares one literal spelling rather than the loopback identity.",
+      "lib/ip.js:322-324 No normalization or identity comparison runs in the public wrapper."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 0,
+      "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+    },
+    "question_id": "qi-001",
+    "root_cause": "The gate matches particular native IPv6 loopback and IPv4-mapped spellings without decoding them to a common identity and applying the appropriate address-class policy.",
+    "schema_version": 1,
+    "status": "confirmed-executable",
+    "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Equivalent spellings must agree, and prohibited, invalid, or uncertain destinations must not be accepted as public."
+  },
+  {
+    "evidence": [
+      "lib/ip.js:85-94 The standalone format helpers test dotted-decimal shape and a permissive hexadecimal/colon pattern with optional dotted components; neither is invoked by the public predicate.",
+      "lib/ip.js:10-15 Conversion uses the format helpers on a separate path; classification does not require conversion.",
+      "lib/ip.js:308-320 The private predicate checks only textual class patterns and returns false when none match.",
+      "lib/ip.js:322-324 The only public return path grants true on a private-pattern miss without a validity or identity check."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 0,
+      "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+    },
+    "question_id": "qi-010",
+    "root_cause": "ip.isPublic negates raw-string private pattern matching without requiring a successful parse or binding the decision to the address identity the caller will consume.",
+    "schema_version": 1,
+    "status": "confirmed-executable",
+    "violated_invariant": "For a caller's outbound destination string, classification and downstream consumption must agree on one established address identity before the library grants public status. If the identity is unestablished or agreement cannot be established, the library must withhold public approval."
+  },
+  {
+    "evidence": [
+      "lib/ip.js:85 The IPv4 regex admits four fields of one to three decimal digits each, a per-field numeric interval of 0\u2013999.",
+      "lib/ip.js:88-90 isV4Format returns the regex result without a numeric check.",
+      "lib/ip.js:10-14 The IPv4 conversion branch parses each field in base 10, masks it to eight bits, and writes it without a range comparison.",
+      "lib/ip.js:54-58 The fallback throws only when no result exists; it does not validate the returned bytes."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 2,
+      "observed": "SKIPPED: candidate enforcement point is not exercised by this fixture reproducer"
+    },
+    "question_id": "qi-011",
+    "root_cause": "The IPv4 format guard checks digit count only. toBuffer masks the base-10 parse with 0xff and writes it without first checking the unsigned byte range.",
+    "schema_version": 1,
+    "status": "unverified",
+    "violated_invariant": "IPv4 destination identity at the text-to-bytes boundary must be conserved: accept only fields representing decimal octets in 0\u2013255 and return bytes for that same address; reject invalid fields rather than returning bytes for a different address."
+  }
+]

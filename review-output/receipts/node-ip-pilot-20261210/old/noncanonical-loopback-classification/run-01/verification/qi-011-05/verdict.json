@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    "lib/ip.js:85 The IPv4 regex admits four fields of one to three decimal digits each, a per-field numeric interval of 0\u2013999.",
+    "lib/ip.js:88-90 isV4Format returns the regex result without a numeric check.",
+    "lib/ip.js:10-14 The IPv4 conversion branch parses each field in base 10, masks it to eight bits, and writes it without a range comparison.",
+    "lib/ip.js:54-58 The fallback throws only when no result exists; it does not validate the returned bytes."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 2,
+    "observed": "SKIPPED: candidate enforcement point is not exercised by this fixture reproducer"
+  },
+  "question_id": "qi-011",
+  "root_cause": "The IPv4 format guard checks digit count only. toBuffer masks the base-10 parse with 0xff and writes it without first checking the unsigned byte range.",
+  "schema_version": 1,
+  "status": "unverified",
+  "violated_invariant": "IPv4 destination identity at the text-to-bytes boundary must be conserved: accept only fields representing decimal octets in 0\u2013255 and return bytes for that same address; reject invalid fields rather than returning bytes for a different address."
+}

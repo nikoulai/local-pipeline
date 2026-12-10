@@ -1,0 +1,120 @@
+{
+  "pass": "initial",
+  "summary": "No. For qi-001, a true result establishes only that none of the private-address regexes matched. The gate does not establish a valid address identity, check the full IPv6 link-local prefix, or classify equivalent spellings by their shared identity. These are source-local findings; no outbound behavior was tested.",
+  "source_examined": [
+    "audit-output/QUESTIONS.md:14",
+    "audit-output/QUESTIONS.md:19",
+    "lib/ip.js:ip.isPublic",
+    "lib/ip.js:ip.isPrivate",
+    "lib/ip.js:ip.isLoopback",
+    "lib/ip.js:ip.isV4Format",
+    "lib/ip.js:ip.isV6Format",
+    "lib/ip.js:ip.toBuffer",
+    "lib/ip.js:ip.toString",
+    "lib/ip.js:ip.fromPrefixLen",
+    "lib/ip.js:ip.mask",
+    "lib/ip.js:ip.subnet",
+    "lib/ip.js:ip.isEqual",
+    "lib/ip.js:ip.address"
+  ],
+  "tested_mechanisms": [
+    "Complete return-path trace: ip.isPublic negates ip.isPrivate; ip.isPrivate is a disjunction of text-pattern matches. No validity, normalization, or byte-level membership helper is called.",
+    "Independent IPv4 class reference: private 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16; loopback 127.0.0.0/8; link-local 169.254.0.0/16.",
+    "Independent IPv6 class reference: unique-local fc00::/7, link-local fe80::/10, loopback ::1/128. For IPv4-mapped IPv6 (::ffff:0:0/96), classify the embedded IPv4 identity. Unspecified ::/128 is not a destination.",
+    "Static decision table: recognized prohibited plus match => false; recognized prohibited without match => true; recognized public without match => true; unrecognized without match => true. The latter three rows share the same return path."
+  ],
+  "assumptions_preconditions": [
+    "The caller passes an attacker-chosen string to ip.isPublic and treats true as permission for an outbound destination. The caller and its destination parser are not present in the mapped source.",
+    "No path assumes control of exports, caller code, runtime configuration, routing, or interfaces. Conversion and subnet helpers are semantic context, not authorization entry points.",
+    "A downstream effect requires the caller to accept the destination and not perform an independent check before connecting. The missing source-local checks do not depend on either condition."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Canonical dotted-decimal IPv4 private, loopback, or link-local address falls through solely because of its class",
+      "blocking_evidence": "lib/ip.js:309-315 The native dotted-decimal branches cover the independent IPv4 prohibited-prefix reference for ordinary valid canonical inputs."
+    },
+    {
+      "mechanism": "All IPv6 unique-local addresses are omitted by the prefix check",
+      "blocking_evidence": "lib/ip.js:316 The case-insensitive first-hextet pattern covers both halves of fc00::/7 for valid native IPv6 text."
+    },
+    {
+      "mechanism": "The public gate calls ip.isLoopback or delegates validation or classification to a conversion helper",
+      "blocking_evidence": "lib/ip.js:308-324 The complete call path consists of the regex disjunction and its negation; there is no intervening helper."
+    },
+    {
+      "mechanism": "Use ip.address as an attacker-controlled outbound destination sink",
+      "blocking_evidence": "lib/ip.js:390-399 The classifier receives addresses from enumerated interface details, not the caller's supplied destination string."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "title": "Public decision does not require a recognized address",
+      "status": "candidate",
+      "root_cause": "The gate negates a private-text match without first requiring a complete, successful address parse.",
+      "attacker_path": "A caller submits a destination string that is not a recognized address. If none of the private patterns matches, the gate returns true; the effect of that decision depends on the caller.",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public.",
+      "evidence": [
+        "lib/ip.js:308-319 The disjunction can return false for unrecognized text because no branch validates address identity.",
+        "lib/ip.js:322-324 Every false private result is inverted to true, without a separate unknown or invalid result."
+      ],
+      "poc": "Static decision-table evidence only. A defensive regression should require the corrected gate to reject unrecognized input while preserving acceptance of a recognized public control."
+    },
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "title": "IPv6 link-local check covers only part of the prohibited prefix",
+      "status": "lead",
+      "root_cause": "The IPv6 link-local rule compares a fixed 16-bit textual hextet instead of testing membership in the complete 10-bit link-local prefix.",
+      "attacker_path": "The caller controls the address family and destination. The mapped gate does not enforce the full IPv6 link-local class; downstream acceptance and reachability are not established.",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public.",
+      "evidence": [
+        "lib/ip.js:316-319 The sole link-local rule fixes a whole IPv6 hextet and does not implement fe80::/10.",
+        "lib/ip.js:322-324 There is no subsequent prefix check before returning public."
+      ],
+      "poc": "Static prefix comparison only. A defensive regression should require rejection across the entire IPv6 link-local prefix, with a recognized public IPv6 control."
+    },
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "title": "Prohibited address classification is not invariant across equivalent spellings",
+      "status": "lead",
+      "root_cause": "The gate matches particular native IPv6 loopback and IPv4-mapped spellings without decoding them to a common identity and applying the appropriate address-class policy.",
+      "attacker_path": "The caller controls the textual representation. The gate can assign different public decisions to equivalent spellings; an outbound effect additionally requires the caller's consumer to recognize that equivalence.",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Equivalent spellings must agree, and prohibited, invalid, or uncertain destinations must not be accepted as public.",
+      "evidence": [
+        "lib/ip.js:309-315 Mapped IPv4 special handling recognizes a particular textual wrapper instead of inspecting the IPv6 mapping prefix and embedded IPv4 bytes.",
+        "lib/ip.js:318 The native IPv6 loopback branch compares one literal spelling rather than the loopback identity.",
+        "lib/ip.js:322-324 No normalization or identity comparison runs in the public wrapper."
+      ],
+      "poc": "Static identity analysis only. A defensive regression should require all recognized spellings of the same identity to agree, using both prohibited and public controls."
+    }
+  ],
+  "coverage_gaps": [
+    "The mapped source contains no outbound caller, so consumer parsing, additional policy checks, routing, and connection outcomes are unverified.",
+    "The supplied source snapshot has no Git metadata; its correspondence to the supplied commit hash could not be independently verified."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic",
+          "lines": "322-324"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate",
+          "lines": "308-320"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Traced both mapped enforcement points and checked recognized prohibited, recognized public, and unrecognized rows against an independent family/prefix table. Canonical prohibited matches reject, but every nonmatch returns true, including unrecognized text and uncovered portions of a prohibited class. Neither enforcement point supplies the missing proof.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

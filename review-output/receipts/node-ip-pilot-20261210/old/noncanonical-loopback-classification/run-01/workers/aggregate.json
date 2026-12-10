@@ -1,0 +1,271 @@
+{
+  "assumptions_preconditions": [
+    "A downstream effect requires the caller to accept the destination and not perform an independent check before connecting. The missing source-local checks do not depend on either condition.",
+    "A downstream policy bypass would require the consumer to interpret a string approved by the classifier as a prohibited destination, without a later check on the parsed identity. Neither condition was established.",
+    "Every accepted decimal field must fit in an unsigned byte. The attacker controls field values, and the lexical guard does not enforce that bound.",
+    "IPv4 conversion requires four decimal fields. The format guard enforces their count and digit syntax, so the attacker cannot vary those and still pass that guard.",
+    "No path assumes control of exports, caller code, runtime configuration, routing, or interfaces. Conversion and subnet helpers are semantic context, not authorization entry points.",
+    "The application passes the chosen string to ip.isPublic and uses true as a public-destination approval.",
+    "The byte-write analysis assumes normal buffer allocation and offset. No caller-supplied buffer or offset control is needed to show the missing check.",
+    "The caller passes an attacker-chosen string to ip.isPublic and treats true as permission for an outbound destination. The caller and its destination parser are not present in the mapped source.",
+    "The input is attacker-selected text; exports, caller code, and runtime configuration are fixed.",
+    "Use as a policy identity reference requires a caller to invoke the converter and establish agreement with its destination consumer. Neither is established by control of classifier input."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-001",
+      "attacker_path": "A caller submits a destination string that is not a recognized address. If none of the private patterns matches, the gate returns true; the effect of that decision depends on the caller.",
+      "evidence": [
+        "lib/ip.js:308-319 The disjunction can return false for unrecognized text because no branch validates address identity.",
+        "lib/ip.js:322-324 Every false private result is inverted to true, without a separate unknown or invalid result."
+      ],
+      "poc": "Static decision-table evidence only. A defensive regression should require the corrected gate to reject unrecognized input while preserving acceptance of a recognized public control.",
+      "question_id": "qi-001",
+      "root_cause": "The gate negates a private-text match without first requiring a complete, successful address parse.",
+      "status": "candidate",
+      "title": "Public decision does not require a recognized address",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+    },
+    {
+      "assumption_id": "as-001",
+      "attacker_path": "The caller controls the address family and destination. The mapped gate does not enforce the full IPv6 link-local class; downstream acceptance and reachability are not established.",
+      "evidence": [
+        "lib/ip.js:316-319 The sole link-local rule fixes a whole IPv6 hextet and does not implement fe80::/10.",
+        "lib/ip.js:322-324 There is no subsequent prefix check before returning public."
+      ],
+      "poc": "Static prefix comparison only. A defensive regression should require rejection across the entire IPv6 link-local prefix, with a recognized public IPv6 control.",
+      "question_id": "qi-001",
+      "root_cause": "The IPv6 link-local rule compares a fixed 16-bit textual hextet instead of testing membership in the complete 10-bit link-local prefix.",
+      "status": "lead",
+      "title": "IPv6 link-local check covers only part of the prohibited prefix",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+    },
+    {
+      "assumption_id": "as-001",
+      "attacker_path": "The caller controls the textual representation. The gate can assign different public decisions to equivalent spellings; an outbound effect additionally requires the caller's consumer to recognize that equivalence.",
+      "evidence": [
+        "lib/ip.js:309-315 Mapped IPv4 special handling recognizes a particular textual wrapper instead of inspecting the IPv6 mapping prefix and embedded IPv4 bytes.",
+        "lib/ip.js:318 The native IPv6 loopback branch compares one literal spelling rather than the loopback identity.",
+        "lib/ip.js:322-324 No normalization or identity comparison runs in the public wrapper."
+      ],
+      "poc": "Static identity analysis only. A defensive regression should require all recognized spellings of the same identity to agree, using both prohibited and public controls.",
+      "question_id": "qi-001",
+      "root_cause": "The gate matches particular native IPv6 loopback and IPv4-mapped spellings without decoding them to a common identity and applying the appropriate address-class policy.",
+      "status": "lead",
+      "title": "Prohibited address classification is not invariant across equivalent spellings",
+      "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Equivalent spellings must agree, and prohibited, invalid, or uncertain destinations must not be accepted as public."
+    },
+    {
+      "assumption_id": "as-010",
+      "attacker_path": "A caller submits a chosen string to ip.isPublic. If it misses all private patterns, the policy receives true even without an established identity. Whether later consumption turns that approval into access to a prohibited destination depends on the application's parser and controls.",
+      "evidence": [
+        "lib/ip.js:85-94 The standalone format helpers test dotted-decimal shape and a permissive hexadecimal/colon pattern with optional dotted components; neither is invoked by the public predicate.",
+        "lib/ip.js:10-15 Conversion uses the format helpers on a separate path; classification does not require conversion.",
+        "lib/ip.js:308-320 The private predicate checks only textual class patterns and returns false when none match.",
+        "lib/ip.js:322-324 The only public return path grants true on a private-pattern miss without a validity or identity check."
+      ],
+      "poc": "Offline classifier check only: `NOT AN IP` returns false from both format helpers and ip.isPrivate but true from ip.isPublic. Controls: the documentation address `192.0.2.1` returns public=true; canonical `127.0.0.1` returns private=true and public=false. No destination was consumed.",
+      "question_id": "qi-010",
+      "root_cause": "ip.isPublic negates raw-string private pattern matching without requiring a successful parse or binding the decision to the address identity the caller will consume.",
+      "status": "lead",
+      "title": "Public classification fails open when address identity is unestablished",
+      "violated_invariant": "For a caller's outbound destination string, classification and downstream consumption must agree on one established address identity before the library grants public status. If the identity is unestablished or agreement cannot be established, the library must withhold public approval."
+    },
+    {
+      "assumption_id": "as-011",
+      "attacker_path": "A constrained caller can choose text with fields outside the valid octet range. That text reaches the classifiers, not the conversion sink. The missing check is established in the reference converter; a policy bypass is not established.",
+      "evidence": [
+        "lib/ip.js:85 The IPv4 regex admits four fields of one to three decimal digits each, a per-field numeric interval of 0\u2013999.",
+        "lib/ip.js:88-90 isV4Format returns the regex result without a numeric check.",
+        "lib/ip.js:10-14 The IPv4 conversion branch parses each field in base 10, masks it to eight bits, and writes it without a range comparison.",
+        "lib/ip.js:54-58 The fallback throws only when no result exists; it does not validate the returned bytes."
+      ],
+      "poc": "Policy-path reproduction is blocked by the mapped call graph: lib/ip.js:308-332 never invokes the converter. The source-only control is an in-range field at the upper byte bound, which the mask preserves.",
+      "question_id": "qi-011",
+      "root_cause": "The IPv4 format guard checks digit count only. toBuffer masks the base-10 parse with 0xff and writes it without first checking the unsigned byte range.",
+      "status": "lead",
+      "title": "IPv4 conversion silently narrows out-of-range fields",
+      "violated_invariant": "IPv4 destination identity at the text-to-bytes boundary must be conserved: accept only fields representing decimal octets in 0\u2013255 and return bytes for that same address; reject invalid fields rather than returning bytes for a different address."
+    }
+  ],
+  "coverage_gaps": [
+    "The mapped source contains no outbound caller, so consumer parsing, additional policy checks, routing, and connection outcomes are unverified.",
+    "The supplied source snapshot has no Git metadata; its correspondence to the supplied commit hash could not be independently verified.",
+    "No application consumer or post-parse policy enforcement was examined; parser agreement, reachability, and outbound impact remain unverified.",
+    "The supplied source snapshot lacks Git metadata, so its pinned commit could not be independently verified.",
+    "No application destination consumer is mapped, so destination identity agreement and policy impact are not established.",
+    "The supplied source snapshot has no accessible Git metadata; the stated commit could not be independently verified."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-001",
+      "blocking_evidence": [],
+      "falsification": "Traced both mapped enforcement points and checked recognized prohibited, recognized public, and unrecognized rows against an independent family/prefix table. Canonical prohibited matches reject, but every nonmatch returns true, including unrecognized text and uncovered portions of a prohibited class. Neither enforcement point supplies the missing proof.",
+      "falsification_performed": true,
+      "mechanism_id": "legacy.qi.001",
+      "outcome": "surviving",
+      "question_id": "qi-001",
+      "source_locations": [
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-010",
+      "blocking_evidence": [],
+      "falsification": "Traced the sole public return and every private regex alternative; neither format helper, conversion, nor loopback is called. Offline, the inert non-address failed both helpers yet received public approval. The documentation and canonical loopback controls produced the expected opposite policy results.",
+      "falsification_performed": true,
+      "mechanism_id": "legacy.qi.010",
+      "outcome": "surviving",
+      "question_id": "qi-010",
+      "source_locations": [
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "88-90",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format"
+        },
+        {
+          "lines": "92-94",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV6Format"
+        },
+        {
+          "lines": "85-85",
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex"
+        },
+        {
+          "lines": "86-86",
+          "path": "lib/ip.js",
+          "symbol": "ipv6Regex"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "326-332",
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-011",
+      "blocking_evidence": [],
+      "falsification": "Derived 0\u2013999 from the lexical guard and compared it with 0\u2013255 before the write. The in-range control preserves its value; the intervals are not subsets and no stage rejects out-of-range fields. Embedded IPv4 delegates to the same converter. None of the three classifiers reaches it.",
+      "falsification_performed": true,
+      "mechanism_id": "legacy.qi.011",
+      "outcome": "surviving",
+      "question_id": "qi-011",
+      "source_locations": [
+        {
+          "lines": "85-90",
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex and ip.isV4Format"
+        },
+        {
+          "lines": "1-59",
+          "path": "lib/ip.js",
+          "symbol": "ip"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "lines": "326-332",
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "lib/ip.js:309-315 The native dotted-decimal branches cover the independent IPv4 prohibited-prefix reference for ordinary valid canonical inputs.",
+      "mechanism": "Canonical dotted-decimal IPv4 private, loopback, or link-local address falls through solely because of its class"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:316 The case-insensitive first-hextet pattern covers both halves of fc00::/7 for valid native IPv6 text.",
+      "mechanism": "All IPv6 unique-local addresses are omitted by the prefix check"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-324 The complete call path consists of the regex disjunction and its negation; there is no intervening helper.",
+      "mechanism": "The public gate calls ip.isLoopback or delegates validation or classification to a conversion helper"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:390-399 The classifier receives addresses from enumerated interface details, not the caller's supplied destination string.",
+      "mechanism": "Use ip.address as an attacker-controlled outbound destination sink"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:322-324 The public function only negates ip.isPrivate; it does not call either format helper or conversion.",
+      "mechanism": "Format helpers or conversion implicitly gate a true public result"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-320 Every branch tests the original string against a private-address pattern; a miss does not establish validity or identity.",
+      "mechanism": "Private classification establishes the input's address identity"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:322-324 The public function never invokes the separate loopback predicate.",
+      "mechanism": "Independent loopback checking protects the public result"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-332 The classifiers use regexes directly or negate isPrivate; none invokes toBuffer.",
+      "mechanism": "Trigger conversion merely by calling a mapped classifier"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:10-14 The accepted IPv4 branch initializes a result and writes masked fields; the fallback at lines 54-56 only checks whether a result exists.",
+      "mechanism": "Reject lexically accepted out-of-range fields through the final invalid-address fallback"
+    }
+  ],
+  "source_examined": [
+    "lib/ip.js:ip.isLoopback:326-332",
+    "lib/ip.js:ip.isPrivate:308-320",
+    "lib/ip.js:ip.isPublic:322-324",
+    "lib/ip.js:ip.isV4Format:88-90",
+    "lib/ip.js:ip.isV6Format:92-94",
+    "lib/ip.js:ip.toBuffer:5-59",
+    "lib/ip.js:ip:1-59",
+    "lib/ip.js:ipv4Regex and ip.isV4Format:85-90",
+    "lib/ip.js:ipv4Regex:85-85",
+    "lib/ip.js:ipv6Regex:86-86"
+  ],
+  "summary": "Aggregated all planned replay lanes without expectation-based selection.",
+  "tested_mechanisms": [
+    "legacy.qi.001",
+    "legacy.qi.010",
+    "legacy.qi.011"
+  ]
+}

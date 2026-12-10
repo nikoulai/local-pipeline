@@ -1,0 +1,88 @@
+{
+  "assumptions_preconditions": [
+    "The application passes caller-controlled IPv6 destination text to the classifier without first canonicalizing it.",
+    "An outbound policy effect requires the application to rely on the public verdict without a separate identity-based restriction."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-002",
+      "attacker_path": "Caller-controlled destination text reaches the classifier unchanged. If the application relies on that verdict, its outbound decision inherits the classifier's spelling dependence.",
+      "evidence": [
+        "lib/ip.js:33-51 \u2014 IPv6 conversion expands compression and emits bytes from hexadecimal words, so parsed identity does not depend on textual representation.",
+        "lib/ip.js:274-284 \u2014 Equal-length address buffers are compared byte for byte.",
+        "lib/ip.js:308-320 \u2014 Native IPv6 loopback is recognized by a single anchored literal, and no remaining branch enforces its parsed identity.",
+        "lib/ip.js:322-324 \u2014 The public verdict is exactly the negation of the private verdict."
+      ],
+      "poc": "No bypass reproduction supplied. Defensive regression criterion: after remediation, use standards-valid native IPv6 loopback fixtures to verify that parsed equality implies identical restricted verdicts. Include a distinct global-unicast identity as a non-loopback control.",
+      "question_id": "qi-002",
+      "root_cause": "The native loopback branch uses an anchored literal match on raw text instead of comparing the parsed 128-bit destination with the loopback identity. The public wrapper negates the result without another check.",
+      "status": "candidate",
+      "title": "Native IPv6 loopback classification depends on spelling",
+      "violated_invariant": "For a valid native IPv6 destination, public eligibility must agree across all spellings that parse to the same 128-bit identity. If that identity is loopback, every valid spelling must be classified as restricted and rejected for public access; a textual miss does not establish public eligibility."
+    }
+  ],
+  "coverage_gaps": [
+    "Static review only; no runtime reproduction or application-specific impact assessment.",
+    "The supplied source snapshot has no Git metadata, so its revision could not be independently verified against the pin."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-002",
+      "blocking_evidence": [],
+      "falsification": "Compared the valid hexadecimal-only loopback equivalence class under parsing and byte equality against every private branch. Dotted branches, unrelated IPv6 prefixes, and the unspecified literal do not cover that class. The loopback literal covers one spelling, not the full class, and the public wrapper supplies no additional enforcement.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.ipv6.loopback.spelling.invariance",
+      "outcome": "surviving",
+      "question_id": "qi-002",
+      "source_locations": [
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "274-306",
+          "path": "lib/ip.js",
+          "symbol": "ip.isEqual"
+        },
+        {
+          "lines": "86-94",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV6Format"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "lib/ip.js:309-319 \u2014 The dotted-address branches do not cover hexadecimal-only IPv6 text, the IPv6 prefix branches cover different ranges, and the unspecified-address branch is a separate literal.",
+      "mechanism": "Another private branch covers the native loopback equivalence class"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-324 \u2014 Neither classifier invokes the equality helper or parses the destination before returning its verdict.",
+      "mechanism": "The equality helper enforces loopback identity in classification"
+    }
+  ],
+  "source_examined": [
+    "lib/ip.js:ip.isEqual:274-306",
+    "lib/ip.js:ip.isPrivate:308-320",
+    "lib/ip.js:ip.isPublic:322-324",
+    "lib/ip.js:ip.isV6Format:86-94",
+    "lib/ip.js:ip.toBuffer:5-59"
+  ],
+  "summary": "qi-002 survives static review. The private classifier recognizes native IPv6 loopback by one literal spelling, while the equality helper compares parsed address bytes. No separate root cause survived within this lane.",
+  "tested_mechanisms": [
+    "classification.ipv6.loopback.spelling.invariance"
+  ]
+}

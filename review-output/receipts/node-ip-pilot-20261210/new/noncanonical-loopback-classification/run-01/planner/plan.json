@@ -1,0 +1,333 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Choose the destination address string supplied to the library by an application making an outbound access decision."
+    ],
+    "non_capabilities": [
+      "Modify the library or the application's outbound access policy."
+    ]
+  },
+  "deferred": [
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-001",
+      "meta_question_refs": [
+        "mq-001"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-003"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-002",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-006"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-003",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-008"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-004",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-009"
+      ]
+    }
+  ],
+  "external_function_inventory": [
+    {
+      "path": "lib/ip.js",
+      "risk_reason": "Highest-ranked source enforcement point selected by deterministic coverage.",
+      "symbol": "ip.isPublic",
+      "task_id": "ef-001"
+    }
+  ],
+  "project_summary": "JavaScript IPv4 and IPv6 parsing, conversion, and classification library",
+  "question_coverage": {
+    "cells": [],
+    "complete": true,
+    "counts": {
+      "covered": 0,
+      "deferred": 0,
+      "uncovered": 0
+    },
+    "deferred_question_ids": [
+      "qi-003",
+      "qi-006",
+      "qi-008",
+      "qi-009"
+    ],
+    "meta_coverage": [
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-001",
+        "selected_absence_ids": [
+          "qi-001"
+        ],
+        "selected_question_ids": [
+          "qi-001",
+          "qi-002",
+          "qi-004"
+        ],
+        "status": "covered"
+      },
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-002",
+        "selected_absence_ids": [
+          "qi-005"
+        ],
+        "selected_question_ids": [
+          "qi-005",
+          "qi-007"
+        ],
+        "status": "covered"
+      }
+    ],
+    "planner_deferral_recommendation_count": 4,
+    "selected_question_ids": [
+      "qi-001",
+      "qi-002",
+      "qi-004",
+      "qi-005",
+      "qi-007"
+    ]
+  },
+  "schema_version": 1,
+  "tasks": [
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string supplied to the library by an application making an outbound access decision."
+        ],
+        "non_capabilities": [
+          "Modify the library or the application's outbound access policy."
+        ]
+      },
+      "id": "ef-001",
+      "invariant": "A miss on the supplied spelling is not by itself proof of a public destination.",
+      "kind": "external_function_assertion",
+      "module": "Destination string to public verdict",
+      "poc_success": "",
+      "question_ids": [
+        "qi-001"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ],
+      "threat_model_attack": "The caller supplies the destination string directly to the documented public classifier.",
+      "title": "Is a destination-identity check, or a source-proven equivalent restriction relation, absent before ip.isPublic returns true?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string supplied to the library by an application making an outbound access decision."
+        ],
+        "non_capabilities": [
+          "Modify the library or the application's outbound access policy."
+        ]
+      },
+      "id": "vb-001",
+      "invariant": "No canonical member of the IPv6 link-local allocation is classified as public.",
+      "kind": "validation_bypass_poc",
+      "module": "Canonical IPv6 link-local membership",
+      "poc_success": "Show that the source excludes every canonical address in the IPv6 link-local allocation, whether through one branch or the union of branches.",
+      "question_ids": [
+        "qi-005"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "threat_model_attack": "The caller supplies a canonically written IPv6 destination to the public classifier.",
+      "title": "Is enforcement of full IPv6 link-local prefix membership absent before ip.isPublic returns true?",
+      "validation_target": "Private classification excludes the entire IPv6 link-local allocation from the public verdict.",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string supplied to the library by an application making an outbound access decision."
+        ],
+        "non_capabilities": [
+          "Modify the library or the application's outbound access policy."
+        ]
+      },
+      "id": "mv-001",
+      "invariant": "Textual variation does not change the public verdict for native IPv6 loopback.",
+      "kind": "module_variant_search",
+      "module": "Native IPv6 loopback text matching",
+      "poc_success": "",
+      "question_ids": [
+        "qi-002"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isEqual"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "threat_model_attack": "The caller controls the textual representation of an IPv6 destination.",
+      "title": "How can the caller's choice of a valid IPv6 spelling make the native loopback predicate in ip.isPrivate fail to preserve the restriction for the same parsed loopback identity?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string supplied to the library by an application making an outbound access decision."
+        ],
+        "non_capabilities": [
+          "Modify the library or the application's outbound access policy."
+        ]
+      },
+      "id": "bs-001",
+      "invariant": "Accepted dotted forms with the same restricted IPv4 bytes receive the same public verdict.",
+      "kind": "break_surface",
+      "module": "Dotted IPv4 matching versus decimal conversion",
+      "poc_success": "",
+      "question_ids": [
+        "qi-004"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "threat_model_attack": "The caller supplies a dotted IPv4 destination string without controlling conversion or classification.",
+      "title": "How can the caller's choice of an accepted dotted IPv4 spelling make the IPv4 text checks in ip.isPrivate fail to preserve the restriction for unchanged octet values?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string supplied to the library by an application making an outbound access decision."
+        ],
+        "non_capabilities": [
+          "Modify the library or the application's outbound access policy."
+        ]
+      },
+      "id": "iv-001",
+      "invariant": "All canonical IPv4 loopback destinations receive a restricted verdict and are recognized by the dedicated loopback classifier.",
+      "kind": "invariant_violation",
+      "module": "Canonical IPv4 loopback classifier agreement",
+      "poc_success": "",
+      "question_ids": [
+        "qi-007"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "threat_model_attack": "The caller chooses a canonical IPv4 destination within the loopback allocation.",
+      "title": "How can the caller's choice of a canonical IPv4 loopback address cause either existing loopback predicate to miss a member of the loopback allocation?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    }
+  ]
+}

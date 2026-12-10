@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    "lib/ip.js:33-51 \u2014 IPv6 conversion expands compression and emits bytes from hexadecimal words, so parsed identity does not depend on textual representation.",
+    "lib/ip.js:274-284 \u2014 Equal-length address buffers are compared byte for byte.",
+    "lib/ip.js:308-320 \u2014 Native IPv6 loopback is recognized by a single anchored literal, and no remaining branch enforces its parsed identity.",
+    "lib/ip.js:322-324 \u2014 The public verdict is exactly the negation of the private verdict."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-002",
+  "root_cause": "The native loopback branch uses an anchored literal match on raw text instead of comparing the parsed 128-bit destination with the loopback identity. The public wrapper negates the result without another check.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "For a valid native IPv6 destination, public eligibility must agree across all spellings that parse to the same 128-bit identity. If that identity is loopback, every valid spelling must be classified as restricted and rejected for public access; a textual miss does not establish public eligibility."
+}

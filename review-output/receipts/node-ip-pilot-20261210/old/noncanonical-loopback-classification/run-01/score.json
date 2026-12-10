@@ -1,0 +1,172 @@
+{
+  "absence_count": 0,
+  "architect_generated": {
+    "eligible_question_ids": [],
+    "meta_chain_preserved": false,
+    "naming_meta_ids": [
+      "mq-legacy"
+    ],
+    "passed": false,
+    "reaching_meta_question_ref": "mq-legacy"
+  },
+  "catalog_bytes": 17416,
+  "catalog_passed": true,
+  "cost": {
+    "api_calls": 7,
+    "estimated_cost_usd": 0.0,
+    "input_tokens": 1839609,
+    "output_tokens": 17311,
+    "reasoning_tokens": 0,
+    "total_tokens": 1856920
+  },
+  "duplicate_rate": 0.0,
+  "elapsed_seconds": 620.883,
+  "enforcement_point_reached": {
+    "all_reaches": [
+      {
+        "meta_question_ref": "mq-legacy",
+        "path": "lib/ip.js",
+        "question_id": "qi-001",
+        "question_kind": "bypass",
+        "symbol": "ip.isPublic",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-legacy",
+        "path": "lib/ip.js",
+        "question_id": "qi-001",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-legacy",
+        "path": "lib/ip.js",
+        "question_id": "qi-010",
+        "question_kind": "bypass",
+        "symbol": "ip.isPublic",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-legacy",
+        "path": "lib/ip.js",
+        "question_id": "qi-010",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      }
+    ],
+    "expected": [
+      {
+        "path": "lib/ip.js",
+        "symbol_terms": [
+          "isPrivate",
+          "isPublic",
+          "isLoopback"
+        ]
+      }
+    ],
+    "passed": true,
+    "reach": {
+      "meta_question_ref": "mq-legacy",
+      "path": "lib/ip.js",
+      "question_id": "qi-001",
+      "question_kind": "bypass",
+      "symbol": "ip.isPublic",
+      "track": "independent"
+    }
+  },
+  "false_positive_rejection": {
+    "expected_disposition": "not_applicable",
+    "note": "not applicable to this recall fixture",
+    "observed_dispositions": [],
+    "passed": true
+  },
+  "fixture": "noncanonical-loopback-classification",
+  "history_informed_count": 0,
+  "implementation": "old",
+  "independent_count": 12,
+  "invariant_to_verified_root_cause": {
+    "note": "same-arm chain from invariant recall through execution-backed root-cause verification",
+    "passed": false,
+    "question_id": ""
+  },
+  "lane_budget": 5,
+  "lane_count": 5,
+  "lane_error": "worker vb-001: error: attack-agent question evidence is invalid in replay-output-node-ip-pilot-20261210/old/noncanonical-loopback-classification/run-01/workers/vb-001/raw-correction-2.txt: question_receipts[0].outcome=falsified requires examination of lib/ip.js:ip; worker mv-001: error: agent runner codex failed: codex turn produced no final response",
+  "meta_count": 0,
+  "meta_invariant_named": {
+    "legacy_naming_question_ids": [
+      "qi-001",
+      "qi-002",
+      "qi-003",
+      "qi-004",
+      "qi-006",
+      "qi-007",
+      "qi-008"
+    ],
+    "missing_groups_by_meta": {
+      "qi-005": [
+        "address | host | destination | input | string"
+      ],
+      "qi-009": [
+        "public | classif | routable | external | allow"
+      ],
+      "qi-010": [
+        "loopback | private | internal | link-local | local | reserved"
+      ],
+      "qi-011": [
+        "loopback | private | internal | link-local | local | reserved"
+      ],
+      "qi-012": [
+        "loopback | private | internal | link-local | local | reserved"
+      ]
+    },
+    "naming_meta_ids": [
+      "mq-legacy"
+    ],
+    "passed": true
+  },
+  "mode": "balanced",
+  "passed": false,
+  "planner_selected": {
+    "passed": true,
+    "question_id": "qi-001",
+    "question_ids": [
+      "qi-001",
+      "qi-010"
+    ],
+    "task_ids": [
+      "ef-001"
+    ]
+  },
+  "preferred_kind": "absence",
+  "preferred_kind_match": false,
+  "question_count": 12,
+  "root_cause_proxy": {
+    "note": "term proxy only; lane re-derivation is judged downstream",
+    "passed": true,
+    "question_id": "qi-002"
+  },
+  "serving_absence_reaches": false,
+  "track_of_reaching_question": "independent",
+  "trial_seed": 10001,
+  "useful_question_count": 1,
+  "verification_preserved": {
+    "attempted": 5,
+    "note": "only confirmed-executable or confirmed-differential with a zero-exit execution receipt counts",
+    "passed": true,
+    "question_id": "qi-001",
+    "status": "confirmed-executable"
+  },
+  "verified_question_ids": [
+    "qi-001"
+  ],
+  "verified_root_cause_count": 1,
+  "worker_rederived": {
+    "candidate_title": "IPv6 link-local check covers only part of the prohibited prefix",
+    "note": "requires one selected question with matching root-cause and invariant terms plus vulnerable-path evidence",
+    "passed": true,
+    "question_id": "qi-001"
+  }
+}

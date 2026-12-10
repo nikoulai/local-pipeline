@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    "lib/ip.js:85-90 IPv4 format admission permits one to three decimal digits per octet without requiring canonical width.",
+    "lib/ip.js:10-14 The dotted conversion path parses each octet in radix 10 and stores its byte value, discarding presentation differences among equal valid octet values.",
+    "lib/ip.js:308-319 Private classification checks the original string with spelling-sensitive prefix patterns and has no parsed-byte fallback.",
+    "lib/ip.js:322-324 The public verdict is solely the negation of the private classifier."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-004",
+  "root_cause": "ip.isPrivate applies text patterns directly to the original input instead of classifying validated IPv4 bytes or requiring a canonical spelling. ip.isPublic treats a pattern miss as public without an independent identity check.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "For the outbound destination represented by accepted dotted IPv4 text, the parsed four-byte identity must determine public eligibility. All accepted spellings of the same identity must receive the same verdict, and every spelling of a restricted identity must be denied a public verdict."
+}

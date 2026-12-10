@@ -1,0 +1,16 @@
+{
+  "evidence": [
+    "lib/ip.js:308-319 The disjunction can return false for unrecognized text because no branch validates address identity.",
+    "lib/ip.js:322-324 Every false private result is inverted to true, without a separate unknown or invalid result."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-001",
+  "root_cause": "The gate negates a private-text match without first requiring a complete, successful address parse.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+}

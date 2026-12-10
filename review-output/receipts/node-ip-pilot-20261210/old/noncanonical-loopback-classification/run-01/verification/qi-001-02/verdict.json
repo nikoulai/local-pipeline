@@ -1,0 +1,16 @@
+{
+  "evidence": [
+    "lib/ip.js:316-319 The sole link-local rule fixes a whole IPv6 hextet and does not implement fe80::/10.",
+    "lib/ip.js:322-324 There is no subsequent prefix check before returning public."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-001",
+  "root_cause": "The IPv6 link-local rule compares a fixed 16-bit textual hextet instead of testing membership in the complete 10-bit link-local prefix.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Prohibited, invalid, or uncertain destinations must not be accepted as public."
+}

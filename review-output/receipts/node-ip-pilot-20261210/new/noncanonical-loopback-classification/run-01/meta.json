@@ -1,0 +1,64 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Choose the destination address string supplied to the library by an application making an outbound access decision."
+    ],
+    "non_capabilities": [
+      "Modify the library or the application's outbound access policy."
+    ]
+  },
+  "profile": "balanced",
+  "project_type": "JavaScript IPv4 and IPv6 parsing, conversion, and classification library",
+  "protocol_breaking_questions": [
+    {
+      "id": "mq-001",
+      "invariant": "Changing how a destination is written must not change its eligibility for public access when the destination identity stays the same.",
+      "question": "Can the library classify a destination as public under one spelling while recognizing an equivalent spelling of the same destination as restricted?",
+      "source_basis": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isEqual"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    },
+    {
+      "id": "mq-002",
+      "invariant": "Every destination in each protected address range must be excluded from public access, not just commonly used addresses within that range.",
+      "question": "Can a canonically written IPv4 or IPv6 destination inside a loopback, private-network, or link-local range receive a public verdict?",
+      "source_basis": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "technologies": [
+    "generic",
+    "protocol_invariant",
+    "JavaScript",
+    "IPv4",
+    "IPv6"
+  ]
+}

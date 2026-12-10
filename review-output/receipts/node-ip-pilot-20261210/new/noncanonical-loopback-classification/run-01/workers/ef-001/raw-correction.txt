@@ -1,0 +1,81 @@
+{
+  "pass": "initial",
+  "summary": "Yes. The sole affirmative return from ip.isPublic negates a raw-string regex predicate. No destination-identity check or source-proven equivalent restriction relation governs that return.",
+  "source_examined": [
+    "audit-output/QUESTIONS.md:14",
+    "audit-output/QUESTIONS.md:21",
+    "lib/ip.js:ip.isPublic",
+    "lib/ip.js:ip.isPrivate",
+    "lib/ip.js:ip.toBuffer",
+    "lib/ip.js:ip.isV4Format",
+    "lib/ip.js:ip.isV6Format"
+  ],
+  "tested_mechanisms": [
+    "affirmative return dominated by destination validation",
+    "raw-string restriction predicates equivalent to an identity check",
+    "address parser reachable before the affirmative return"
+  ],
+  "assumptions_preconditions": [
+    "The caller controls the destination string passed to ip.isPublic but cannot change the library or the application's outbound policy.",
+    "An outbound policy effect requires the application to rely on the public verdict and interpret the supplied string as a destination. Neither application behavior nor deployment impact was established."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Parser validation implicitly guards the public verdict.",
+      "blocking_evidence": "lib/ip.js:308-324 The complete classifier path contains only regex tests and their negation; neither function calls ip.toBuffer or a format helper."
+    },
+    {
+      "mechanism": "Every restricted spelling is already excluded by an identity-equivalent regex relation.",
+      "blocking_evidence": "lib/ip.js:308-319 The predicates use fixed text prefixes and exact spellings, and do not account for the zero expansion handled by the separate IPv6 conversion routine."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "title": "Public verdict does not require a validated destination identity",
+      "status": "lead",
+      "root_cause": "ip.isPublic has no parse-and-classify step or equivalent identity-preserving restriction check. It treats a miss across ip.isPrivate's spelling predicates as sufficient for a public verdict.",
+      "attacker_path": "The caller supplies the destination spelling to ip.isPublic. ip.isPrivate tests that spelling directly, and ip.isPublic converts a miss into a public verdict that an application may use for outbound access.",
+      "violated_invariant": "For a destination supplied to ip.isPublic, public eligibility must be based on a validated destination identity or a proven equivalent restriction check. Equivalent spellings must have identical eligibility; if that identity is restricted, none may receive a public verdict. A spelling miss alone cannot authorize public access.",
+      "evidence": [
+        "lib/ip.js:322-324 The only return is the negation of ip.isPrivate on the original argument.",
+        "lib/ip.js:308-319 ip.isPrivate applies each regex directly to the supplied string and has no separate validity or identity check.",
+        "lib/ip.js:10-31 ip.toBuffer performs format-gated conversion, including conversion of an embedded dotted section.",
+        "lib/ip.js:33-58 ip.toBuffer expands compressed IPv6 sections, writes address bytes, and throws when no result was produced; its result is not used by either classifier."
+      ],
+      "poc": "Static validation only. The missing check is established by the complete return trace; no bypass input or executable reproduction is provided."
+    }
+  ],
+  "coverage_gaps": [
+    "No downstream application resolver or outbound policy was examined.",
+    "The supplied source was readable, but the workspace had no Git metadata for independent verification of the pinned commit."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic",
+          "lines": "322-324"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate",
+          "lines": "308-320"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer",
+          "lines": "5-59"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Traced the sole affirmative return through all private predicates and checked whether they invoke the converter or cover the same address spellings. The predicates consume raw text, the converter is not called, and the literal IPv6 checks do not preserve the converter's zero-expansion equivalence.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

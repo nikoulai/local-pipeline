@@ -1,0 +1,255 @@
+{
+  "assumptions_preconditions": [
+    "Actual access to a restricted destination additionally requires the downstream connector to resolve the supplied text to the same restricted bytes. No connector is in the reviewed source.",
+    "An outbound policy effect requires the application to rely on the public verdict and interpret the supplied string as a destination. Neither application behavior nor deployment impact was established.",
+    "An outbound policy effect requires the application to rely on the public verdict without a separate identity-based restriction.",
+    "IPv4 loopback membership is determined by the first octet, 127; the remaining three octets are unrestricted within the canonical domain.",
+    "The application passes caller-controlled IPv6 destination text to the classifier without first canonicalizing it.",
+    "The caller controls only the destination string. The application must rely on the library's public verdict for an access-control effect.",
+    "The caller controls only the destination string. The library predicates and the application's policy are unchanged.",
+    "The caller controls the destination string passed to ip.isPublic but cannot change the library or the application's outbound policy.",
+    "The input is a canonical dotted-decimal IPv4 string: four octets in 0\u2013255, without padding, a port, or trailing text.",
+    "The library verdict applies to the destination string passed to it. An outbound decision additionally depends on the application applying its policy to that same destination."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-001",
+      "attacker_path": "The caller supplies the destination spelling to ip.isPublic. ip.isPrivate tests that spelling directly, and ip.isPublic converts a miss into a public verdict that an application may use for outbound access.",
+      "evidence": [
+        "lib/ip.js:322-324 The only return is the negation of ip.isPrivate on the original argument.",
+        "lib/ip.js:308-319 ip.isPrivate applies each regex directly to the supplied string and has no separate validity or identity check.",
+        "lib/ip.js:10-31 ip.toBuffer performs format-gated conversion, including conversion of an embedded dotted section.",
+        "lib/ip.js:33-58 ip.toBuffer expands compressed IPv6 sections, writes address bytes, and throws when no result was produced; its result is not used by either classifier."
+      ],
+      "poc": "Static validation only. The missing check is established by the complete return trace; no bypass input or executable reproduction is provided.",
+      "question_id": "qi-001",
+      "root_cause": "ip.isPublic has no parse-and-classify step or equivalent identity-preserving restriction check. It treats a miss across ip.isPrivate's spelling predicates as sufficient for a public verdict.",
+      "status": "lead",
+      "title": "Public verdict does not require a validated destination identity",
+      "violated_invariant": "For a destination supplied to ip.isPublic, public eligibility must be based on a validated destination identity or a proven equivalent restriction check. Equivalent spellings must have identical eligibility; if that identity is restricted, none may receive a public verdict. A spelling miss alone cannot authorize public access."
+    },
+    {
+      "assumption_id": "as-002",
+      "attacker_path": "Caller-controlled destination text reaches the classifier unchanged. If the application relies on that verdict, its outbound decision inherits the classifier's spelling dependence.",
+      "evidence": [
+        "lib/ip.js:33-51 \u2014 IPv6 conversion expands compression and emits bytes from hexadecimal words, so parsed identity does not depend on textual representation.",
+        "lib/ip.js:274-284 \u2014 Equal-length address buffers are compared byte for byte.",
+        "lib/ip.js:308-320 \u2014 Native IPv6 loopback is recognized by a single anchored literal, and no remaining branch enforces its parsed identity.",
+        "lib/ip.js:322-324 \u2014 The public verdict is exactly the negation of the private verdict."
+      ],
+      "poc": "No bypass reproduction supplied. Defensive regression criterion: after remediation, use standards-valid native IPv6 loopback fixtures to verify that parsed equality implies identical restricted verdicts. Include a distinct global-unicast identity as a non-loopback control.",
+      "question_id": "qi-002",
+      "root_cause": "The native loopback branch uses an anchored literal match on raw text instead of comparing the parsed 128-bit destination with the loopback identity. The public wrapper negates the result without another check.",
+      "status": "candidate",
+      "title": "Native IPv6 loopback classification depends on spelling",
+      "violated_invariant": "For a valid native IPv6 destination, public eligibility must agree across all spellings that parse to the same 128-bit identity. If that identity is loopback, every valid spelling must be classified as restricted and rejected for public access; a textual miss does not establish public eligibility."
+    },
+    {
+      "assumption_id": "as-004",
+      "attacker_path": "The caller controls the destination text evaluated by the application. If the application uses ip.isPublic as its gate, a false public verdict can affect authorization. A concrete bypass input and execution sequence are omitted.",
+      "evidence": [
+        "lib/ip.js:85-90 IPv4 format admission permits one to three decimal digits per octet without requiring canonical width.",
+        "lib/ip.js:10-14 The dotted conversion path parses each octet in radix 10 and stores its byte value, discarding presentation differences among equal valid octet values.",
+        "lib/ip.js:308-319 Private classification checks the original string with spelling-sensitive prefix patterns and has no parsed-byte fallback.",
+        "lib/ip.js:322-324 The public verdict is solely the negation of the private classifier."
+      ],
+      "poc": "No bypass PoC provided. Defensive regression criterion: accepted inputs representing the same restricted IPv4 bytes must all be non-public; forms outside the supported grammar must be rejected before classification.",
+      "question_id": "qi-004",
+      "root_cause": "ip.isPrivate applies text patterns directly to the original input instead of classifying validated IPv4 bytes or requiring a canonical spelling. ip.isPublic treats a pattern miss as public without an independent identity check.",
+      "status": "candidate",
+      "title": "Public verdict can depend on the spelling of a restricted IPv4 destination",
+      "violated_invariant": "For the outbound destination represented by accepted dotted IPv4 text, the parsed four-byte identity must determine public eligibility. All accepted spellings of the same identity must receive the same verdict, and every spelling of a restricted identity must be denied a public verdict."
+    }
+  ],
+  "coverage_gaps": [
+    "No downstream application resolver or outbound policy was examined.",
+    "The supplied source was readable, but the workspace had no Git metadata for independent verification of the pinned commit.",
+    "Static review only; no runtime reproduction or application-specific impact assessment.",
+    "The supplied source snapshot has no Git metadata, so its revision could not be independently verified against the pin.",
+    "Static source review only; the supplied snapshot has no Git metadata for independent verification of the pinned commit.",
+    "No application policy or downstream parser behavior was verified.",
+    "The supplied source snapshot did not expose Git metadata, so its HEAD could not be independently verified against the pinned commit.",
+    "Noncanonical inputs and application-specific outbound behavior are outside qi-007."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-001",
+      "blocking_evidence": [],
+      "falsification": "Traced the sole affirmative return through all private predicates and checked whether they invoke the converter or cover the same address spellings. The predicates consume raw text, the converter is not called, and the literal IPv6 checks do not preserve the converter's zero-expansion equivalence.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.identity.before.public.verdict",
+      "outcome": "surviving",
+      "question_id": "qi-001",
+      "source_locations": [
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-002",
+      "blocking_evidence": [],
+      "falsification": "Compared the valid hexadecimal-only loopback equivalence class under parsing and byte equality against every private branch. Dotted branches, unrelated IPv6 prefixes, and the unspecified literal do not cover that class. The loopback literal covers one spelling, not the full class, and the public wrapper supplies no additional enforcement.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.ipv6.loopback.spelling.invariance",
+      "outcome": "surviving",
+      "question_id": "qi-002",
+      "source_locations": [
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "274-306",
+          "path": "lib/ip.js",
+          "symbol": "ip.isEqual"
+        },
+        {
+          "lines": "86-94",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV6Format"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-004",
+      "blocking_evidence": [],
+      "falsification": "Compared the complete private predicate union with the dotted grammar and radix-10 conversion. Varying unconstrained trailing octet spellings preserves a match, but the union is not invariant under all admitted equal-value spellings in prefix fields. The remaining branches require colons, and the public wrapper does not recheck identity.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.ipv4.octet.spelling.invariance",
+      "outcome": "surviving",
+      "question_id": "qi-004",
+      "source_locations": [
+        {
+          "lines": "85-90",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format"
+        },
+        {
+          "lines": "5-15",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-007",
+      "blocking_evidence": [
+        "lib/ip.js:314 The anchored private branch matches all canonical 127/8 members, including both endpoints.",
+        "lib/ip.js:327-328 The dedicated classifier matches the same required prefix and accepts all canonical host octets.",
+        "lib/ip.js:322-324 The private verdict is inverted directly, so matching addresses cannot receive a public verdict."
+      ],
+      "falsification": "Compared both mapped predicates over the full canonical interval: each host octet has one to three decimal digits, and neither predicate further restricts any of the three groups. Offline assertions passed for both interval endpoints, two interior members, both adjacent nonmembers, and one private non-loopback control.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.ipv4.loopback.range.coverage",
+      "outcome": "falsified",
+      "question_id": "qi-007",
+      "source_locations": [
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "326-332",
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "lib/ip.js:308-324 The complete classifier path contains only regex tests and their negation; neither function calls ip.toBuffer or a format helper.",
+      "mechanism": "Parser validation implicitly guards the public verdict."
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-319 The predicates use fixed text prefixes and exact spellings, and do not account for the zero expansion handled by the separate IPv6 conversion routine.",
+      "mechanism": "Every restricted spelling is already excluded by an identity-equivalent regex relation."
+    },
+    {
+      "blocking_evidence": "lib/ip.js:309-319 \u2014 The dotted-address branches do not cover hexadecimal-only IPv6 text, the IPv6 prefix branches cover different ranges, and the unspecified-address branch is a separate literal.",
+      "mechanism": "Another private branch covers the native loopback equivalence class"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-324 \u2014 Neither classifier invokes the equality helper or parses the destination before returning its verdict.",
+      "mechanism": "The equality helper enforces loopback identity in classification"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:309-315 The pattern's unconstrained trailing fields already accept any one-to-three-digit spelling.",
+      "mechanism": "Changing only unconstrained trailing octets defeats the private match"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:316-319 Every remaining alternative requires a colon, which plain dotted IPv4 lacks.",
+      "mechanism": "An IPv6-only fallback restores the private verdict for plain dotted IPv4"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:314 The anchored 127-prefix branch accepts three independent decimal groups of one to three digits, covering every canonical host-octet tuple.",
+      "mechanism": "Choose host octets that miss the private loopback predicate"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:327-328 The prefix and all three decimal groups match every canonical 127/8 member; the missing end anchor cannot cause a false negative on a canonical input.",
+      "mechanism": "Choose host octets that miss the dedicated loopback predicate"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:322-324 The public predicate returns the direct negation of the private predicate with no additional branch.",
+      "mechanism": "Receive a public verdict despite matching the private loopback predicate"
+    }
+  ],
+  "source_examined": [
+    "lib/ip.js:ip.isEqual:274-306",
+    "lib/ip.js:ip.isLoopback:326-332",
+    "lib/ip.js:ip.isPrivate:308-320",
+    "lib/ip.js:ip.isPublic:322-324",
+    "lib/ip.js:ip.isV4Format:85-90",
+    "lib/ip.js:ip.isV6Format:86-94",
+    "lib/ip.js:ip.toBuffer:5-15",
+    "lib/ip.js:ip.toBuffer:5-59"
+  ],
+  "summary": "Aggregated all planned replay lanes without expectation-based selection.",
+  "tested_mechanisms": [
+    "classification.identity.before.public.verdict",
+    "classification.ipv4.loopback.range.coverage",
+    "classification.ipv4.octet.spelling.invariance",
+    "classification.ipv6.loopback.spelling.invariance"
+  ]
+}

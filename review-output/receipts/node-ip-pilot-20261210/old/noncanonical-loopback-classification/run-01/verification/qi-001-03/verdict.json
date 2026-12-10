@@ -1,0 +1,17 @@
+{
+  "evidence": [
+    "lib/ip.js:309-315 Mapped IPv4 special handling recognizes a particular textual wrapper instead of inspecting the IPv6 mapping prefix and embedded IPv4 bytes.",
+    "lib/ip.js:318 The native IPv6 loopback branch compares one literal spelling rather than the loopback identity.",
+    "lib/ip.js:322-324 No normalization or identity comparison runs in the public wrapper."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-001",
+  "root_cause": "The gate matches particular native IPv6 loopback and IPv4-mapped spellings without decoding them to a common identity and applying the appropriate address-class policy.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "The public decision for a caller-supplied outbound destination must allow only a recognized address identity whose bytes are outside all loopback, private-network, and link-local classes. Equivalent spellings must agree, and prohibited, invalid, or uncertain destinations must not be accepted as public."
+}

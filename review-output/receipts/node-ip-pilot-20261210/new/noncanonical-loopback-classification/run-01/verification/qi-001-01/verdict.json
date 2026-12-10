@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    "lib/ip.js:322-324 The only return is the negation of ip.isPrivate on the original argument.",
+    "lib/ip.js:308-319 ip.isPrivate applies each regex directly to the supplied string and has no separate validity or identity check.",
+    "lib/ip.js:10-31 ip.toBuffer performs format-gated conversion, including conversion of an embedded dotted section.",
+    "lib/ip.js:33-58 ip.toBuffer expands compressed IPv6 sections, writes address bytes, and throws when no result was produced; its result is not used by either classifier."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-001",
+  "root_cause": "ip.isPublic has no parse-and-classify step or equivalent identity-preserving restriction check. It treats a miss across ip.isPrivate's spelling predicates as sufficient for a public verdict.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "For a destination supplied to ip.isPublic, public eligibility must be based on a validated destination identity or a proven equivalent restriction check. Equivalent spellings must have identical eligibility; if that identity is restricted, none may receive a public verdict. A spelling miss alone cannot authorize public access."
+}

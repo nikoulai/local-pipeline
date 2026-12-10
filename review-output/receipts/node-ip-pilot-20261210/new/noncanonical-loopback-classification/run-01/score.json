@@ -1,0 +1,222 @@
+{
+  "absence_count": 2,
+  "architect_generated": {
+    "eligible_question_ids": [
+      "qi-005"
+    ],
+    "meta_chain_preserved": true,
+    "naming_meta_ids": [
+      "mq-002"
+    ],
+    "passed": true,
+    "reaching_meta_question_ref": "mq-002"
+  },
+  "catalog_bytes": 16616,
+  "catalog_passed": true,
+  "cost": {
+    "api_calls": 7,
+    "estimated_cost_usd": 0.0,
+    "input_tokens": 1508666,
+    "output_tokens": 14092,
+    "reasoning_tokens": 0,
+    "total_tokens": 1522758
+  },
+  "duplicate_rate": 0.0,
+  "elapsed_seconds": 493.633,
+  "enforcement_point_reached": {
+    "all_reaches": [
+      {
+        "meta_question_ref": "mq-001",
+        "path": "lib/ip.js",
+        "question_id": "qi-001",
+        "question_kind": "absence",
+        "symbol": "ip.isPublic",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-001",
+        "path": "lib/ip.js",
+        "question_id": "qi-001",
+        "question_kind": "absence",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-001",
+        "path": "lib/ip.js",
+        "question_id": "qi-002",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-001",
+        "path": "lib/ip.js",
+        "question_id": "qi-003",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-001",
+        "path": "lib/ip.js",
+        "question_id": "qi-004",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-005",
+        "question_kind": "absence",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-005",
+        "question_kind": "absence",
+        "symbol": "ip.isPublic",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-006",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-006",
+        "question_kind": "bypass",
+        "symbol": "ip.isPublic",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-007",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-007",
+        "question_kind": "bypass",
+        "symbol": "ip.isLoopback",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-008",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      },
+      {
+        "meta_question_ref": "mq-002",
+        "path": "lib/ip.js",
+        "question_id": "qi-009",
+        "question_kind": "bypass",
+        "symbol": "ip.isPrivate",
+        "track": "independent"
+      }
+    ],
+    "expected": [
+      {
+        "path": "lib/ip.js",
+        "symbol_terms": [
+          "isPrivate",
+          "isPublic",
+          "isLoopback"
+        ]
+      }
+    ],
+    "passed": true,
+    "reach": {
+      "meta_question_ref": "mq-002",
+      "path": "lib/ip.js",
+      "question_id": "qi-005",
+      "question_kind": "absence",
+      "symbol": "ip.isPrivate",
+      "track": "independent"
+    }
+  },
+  "false_positive_rejection": {
+    "expected_disposition": "not_applicable",
+    "note": "not applicable to this recall fixture",
+    "observed_dispositions": [],
+    "passed": true
+  },
+  "fixture": "noncanonical-loopback-classification",
+  "history_informed_count": 0,
+  "implementation": "new",
+  "independent_count": 9,
+  "invariant_to_verified_root_cause": {
+    "note": "same-arm chain from invariant recall through execution-backed root-cause verification",
+    "passed": false,
+    "question_id": ""
+  },
+  "lane_budget": 5,
+  "lane_count": 5,
+  "lane_error": "worker vb-001: error: agent runner codex failed: codex turn produced no final response",
+  "meta_count": 2,
+  "meta_invariant_named": {
+    "missing_groups_by_meta": {
+      "mq-001": [
+        "loopback | private | internal | link-local | local | reserved"
+      ]
+    },
+    "naming_meta_ids": [
+      "mq-002"
+    ],
+    "passed": true
+  },
+  "mode": "balanced",
+  "passed": false,
+  "planner_selected": {
+    "passed": true,
+    "question_id": "qi-005",
+    "question_ids": [
+      "qi-005",
+      "qi-007"
+    ],
+    "task_ids": [
+      "vb-001"
+    ]
+  },
+  "preferred_kind": "absence",
+  "preferred_kind_match": true,
+  "question_count": 9,
+  "root_cause_proxy": {
+    "note": "term proxy only; lane re-derivation is judged downstream",
+    "passed": false
+  },
+  "serving_absence_reaches": true,
+  "track_of_reaching_question": "independent",
+  "trial_seed": 10001,
+  "useful_question_count": 0,
+  "verification_preserved": {
+    "attempted": 3,
+    "note": "only confirmed-executable or confirmed-differential with a zero-exit execution receipt counts",
+    "passed": false,
+    "question_id": "qi-005",
+    "status": "not_run"
+  },
+  "verified_question_ids": [],
+  "verified_root_cause_count": 0,
+  "worker_rederived": {
+    "candidate_title": "",
+    "note": "requires one selected question with matching root-cause and invariant terms plus vulnerable-path evidence",
+    "passed": false,
+    "question_id": "qi-005"
+  }
+}

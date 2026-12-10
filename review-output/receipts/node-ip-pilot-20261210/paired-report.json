@@ -1,0 +1,127 @@
+{
+  "arm_implementations": {
+    "new": "new",
+    "old": "old"
+  },
+  "arms": {
+    "new": {
+      "elapsed_seconds": 493.633,
+      "estimated_cost_usd": 0.0,
+      "executed_lane_counts": [
+        5
+      ],
+      "generated_questions": 9,
+      "lane_counts": [
+        5
+      ],
+      "mean_duplicate_rate": 0.0,
+      "metrics": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "runs": 1,
+      "stability": 1.0,
+      "timing_complete": true,
+      "total_tokens": 1522758,
+      "useful_question_rate": 0.0,
+      "useful_questions": 0,
+      "verified_root_causes": 0,
+      "verified_root_causes_per_hour": 0.0,
+      "yield_measurement_valid": true
+    },
+    "old": {
+      "elapsed_seconds": 620.883,
+      "estimated_cost_usd": 0.0,
+      "executed_lane_counts": [
+        5
+      ],
+      "generated_questions": 12,
+      "lane_counts": [
+        5
+      ],
+      "mean_duplicate_rate": 0.0,
+      "metrics": {
+        "absence_question_reach": 0.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 1.0,
+        "worker_root_cause_rederivation": 1.0
+      },
+      "runs": 1,
+      "stability": 1.0,
+      "timing_complete": true,
+      "total_tokens": 1856920,
+      "useful_question_rate": 0.08333333333333333,
+      "useful_questions": 1,
+      "verified_root_causes": 1,
+      "verified_root_causes_per_hour": 5.798193862611796,
+      "yield_measurement_valid": true
+    }
+  },
+  "chain_strict_improvements": [],
+  "fixtures": [
+    {
+      "fixture": "noncanonical-loopback-classification",
+      "held_out": true,
+      "new": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "executed_lane_counts": [
+          5
+        ],
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "lane_counts": [
+          5
+        ],
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "old": {
+        "absence_question_reach": 0.0,
+        "enforcement_point_reach": 1.0,
+        "executed_lane_counts": [
+          5
+        ],
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "lane_counts": [
+          5
+        ],
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 1.0,
+        "worker_root_cause_rederivation": 1.0
+      }
+    }
+  ],
+  "input_digests": {
+    "noncanonical-loopback-classification": "ec3e23a04a3e338036128d304235a85ba4c18bd716b48eafd01d22c7eb4c48fa"
+  },
+  "lane_count_equal": true,
+  "passed": false,
+  "precision_improvement_required": false,
+  "precision_strict_improvements": [],
+  "regressions": [
+    "noncanonical-loopback-classification:verifier_survival",
+    "noncanonical-loopback-classification:worker_root_cause_rederivation"
+  ],
+  "resume_enabled": false,
+  "runs_per_fixture": 1,
+  "schema_version": 1,
+  "strict_improvements": [],
+  "trial_seeds": [
+    10001
+  ]
+}

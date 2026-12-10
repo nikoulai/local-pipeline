@@ -1,0 +1,18 @@
+{
+  "evidence": [
+    "lib/ip.js:85-94 The standalone format helpers test dotted-decimal shape and a permissive hexadecimal/colon pattern with optional dotted components; neither is invoked by the public predicate.",
+    "lib/ip.js:10-15 Conversion uses the format helpers on a separate path; classification does not require conversion.",
+    "lib/ip.js:308-320 The private predicate checks only textual class patterns and returns false when none match.",
+    "lib/ip.js:322-324 The only public return path grants true on a private-pattern miss without a validity or identity check."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 0,
+    "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not"
+  },
+  "question_id": "qi-010",
+  "root_cause": "ip.isPublic negates raw-string private pattern matching without requiring a successful parse or binding the decision to the address identity the caller will consume.",
+  "schema_version": 1,
+  "status": "confirmed-executable",
+  "violated_invariant": "For a caller's outbound destination string, classification and downstream consumption must agree on one established address identity before the library grants public status. If the identity is unestablished or agreement cannot be established, the library must withhold public approval."
+}

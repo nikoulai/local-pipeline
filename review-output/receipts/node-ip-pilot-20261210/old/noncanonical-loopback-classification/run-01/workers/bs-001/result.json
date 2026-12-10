@@ -1,0 +1,110 @@
+{
+  "assumptions_preconditions": [
+    "The application passes the chosen string to ip.isPublic and uses true as a public-destination approval.",
+    "A downstream policy bypass would require the consumer to interpret a string approved by the classifier as a prohibited destination, without a later check on the parsed identity. Neither condition was established."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-010",
+      "attacker_path": "A caller submits a chosen string to ip.isPublic. If it misses all private patterns, the policy receives true even without an established identity. Whether later consumption turns that approval into access to a prohibited destination depends on the application's parser and controls.",
+      "evidence": [
+        "lib/ip.js:85-94 The standalone format helpers test dotted-decimal shape and a permissive hexadecimal/colon pattern with optional dotted components; neither is invoked by the public predicate.",
+        "lib/ip.js:10-15 Conversion uses the format helpers on a separate path; classification does not require conversion.",
+        "lib/ip.js:308-320 The private predicate checks only textual class patterns and returns false when none match.",
+        "lib/ip.js:322-324 The only public return path grants true on a private-pattern miss without a validity or identity check."
+      ],
+      "poc": "Offline classifier check only: `NOT AN IP` returns false from both format helpers and ip.isPrivate but true from ip.isPublic. Controls: the documentation address `192.0.2.1` returns public=true; canonical `127.0.0.1` returns private=true and public=false. No destination was consumed.",
+      "question_id": "qi-010",
+      "root_cause": "ip.isPublic negates raw-string private pattern matching without requiring a successful parse or binding the decision to the address identity the caller will consume.",
+      "status": "lead",
+      "title": "Public classification fails open when address identity is unestablished",
+      "violated_invariant": "For a caller's outbound destination string, classification and downstream consumption must agree on one established address identity before the library grants public status. If the identity is unestablished or agreement cannot be established, the library must withhold public approval."
+    }
+  ],
+  "coverage_gaps": [
+    "No application consumer or post-parse policy enforcement was examined; parser agreement, reachability, and outbound impact remain unverified.",
+    "The supplied source snapshot lacks Git metadata, so its pinned commit could not be independently verified."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-010",
+      "blocking_evidence": [],
+      "falsification": "Traced the sole public return and every private regex alternative; neither format helper, conversion, nor loopback is called. Offline, the inert non-address failed both helpers yet received public approval. The documentation and canonical loopback controls produced the expected opposite policy results.",
+      "falsification_performed": true,
+      "mechanism_id": "legacy.qi.010",
+      "outcome": "surviving",
+      "question_id": "qi-010",
+      "source_locations": [
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "88-90",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format"
+        },
+        {
+          "lines": "92-94",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV6Format"
+        },
+        {
+          "lines": "85-85",
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex"
+        },
+        {
+          "lines": "86-86",
+          "path": "lib/ip.js",
+          "symbol": "ipv6Regex"
+        },
+        {
+          "lines": "5-59",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "326-332",
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "lib/ip.js:322-324 The public function only negates ip.isPrivate; it does not call either format helper or conversion.",
+      "mechanism": "Format helpers or conversion implicitly gate a true public result"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:308-320 Every branch tests the original string against a private-address pattern; a miss does not establish validity or identity.",
+      "mechanism": "Private classification establishes the input's address identity"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:322-324 The public function never invokes the separate loopback predicate.",
+      "mechanism": "Independent loopback checking protects the public result"
+    }
+  ],
+  "source_examined": [
+    "lib/ip.js:ip.isLoopback:326-332",
+    "lib/ip.js:ip.isPrivate:308-320",
+    "lib/ip.js:ip.isPublic:322-324",
+    "lib/ip.js:ip.isV4Format:88-90",
+    "lib/ip.js:ip.isV6Format:92-94",
+    "lib/ip.js:ip.toBuffer:5-59",
+    "lib/ip.js:ipv4Regex:85-85",
+    "lib/ip.js:ipv6Regex:86-86"
+  ],
+  "summary": "qi-010 survives as a source-local lead. ip.isPublic does not establish an address grammar or identity: it returns true whenever ip.isPrivate finds no matching pattern, even when both format helpers reject the input. No downstream destination or outbound impact was established.",
+  "tested_mechanisms": [
+    "legacy.qi.010"
+  ]
+}

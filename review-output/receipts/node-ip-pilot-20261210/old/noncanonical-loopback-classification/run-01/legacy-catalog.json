@@ -1,0 +1,385 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+      "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+    ],
+    "non_capabilities": [
+      "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+      "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+      "No live resolution, outbound requests, network probing, or RPC."
+    ]
+  },
+  "deferred": [
+    {
+      "next_question": "If approved local history becomes available, which documented classifier behavior justifies a distinct source-review question?",
+      "reason": "No approved local QUESTION_HISTORY.md was present. No history-informed questions were generated.",
+      "topic": "Historical variants"
+    },
+    {
+      "next_question": "In a separately scoped integration review, do the policy check and the outbound consumer use the same normalized destination identity?",
+      "reason": "The mapped module has no request sink and cannot establish how a caller interprets address strings, scope identifiers, or hostnames.",
+      "topic": "Application destination parsing and routing"
+    },
+    {
+      "next_question": "If a separate caller contract uses one of these helpers for authorization, which returned address or membership decision is trusted?",
+      "reason": "The seeded attacker path reaches destination classifiers; it does not establish attacker control over host interface records or caller use of subnet helpers as an authorization gate.",
+      "topic": "Host interface selection and subnet policy"
+    }
+  ],
+  "profile": "balanced",
+  "project_type": "CommonJS Node.js IP address parsing, binary conversion, and classification library used by callers as an outbound destination policy check",
+  "questions": [
+    {
+      "attacker_path": "A caller submits an attacker-controlled destination string to ip.isPublic before deciding whether to allow an outbound request.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Returns the public decision.",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Supplies the predicate on which that decision depends.",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "evidence_required": [
+        "Complete return-path trace showing where validity and class exclusion are established, or identifying a missing proof obligation.",
+        "An independent address-class table expressed as family, prefix, and prefix length, not copied from the classifier regexes."
+      ],
+      "falsification_test": "Statically build a decision table for recognized prohibited, recognized public, and unrecognized inputs. Check that the public branch requires the proof appropriate to its row.",
+      "history_basis": [],
+      "id": "qi-001",
+      "parent_id": "",
+      "priority": "critical",
+      "question": "Can every true result from ip.isPublic be justified by a valid address identity and byte-level exclusion from all prohibited classes, rather than only by the absence of a private-pattern match?",
+      "security_property": "Public means a recognized destination outside loopback, private-network, and link-local classes; uncertainty is not positive evidence of public status.",
+      "slice": "Public-decision gate",
+      "technology": "protocol_invariant",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The caller classifies an attacker-chosen canonical IPv4 destination at a private-network range boundary.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "These branches express private-network membership as text predicates.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Per-branch interval derivation compared with independent RFC 1918 masks.",
+        "Coverage of the first and last byte tuples inside each range and the nearest tuples outside it."
+      ],
+      "falsification_test": "Compare the regex constraints symbolically with each prefix interval; treat any unaccounted endpoint as a failed audit check without constructing destination strings.",
+      "history_basis": [],
+      "id": "qi-002",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Do the RFC 1918 branches of ip.isPrivate cover exactly the designated prefix intervals for canonical dotted-decimal IPv4, including both endpoints of the bounded second-octet interval?",
+      "security_property": "Canonical RFC 1918 destinations never classify as public, and the private-network branches do not extend into adjacent address space.",
+      "slice": "Canonical IPv4 private-network boundaries",
+      "technology": "IPv4",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "An attacker supplies a native IPv4 destination to a caller that checks loopback, private status, or both.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Implements the direct loopback predicate.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Independently excludes loopback from the public decision.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Two predicate-to-prefix derivations against the IPv4 loopback mask.",
+        "An explicit statement of the valid-input assumptions used in comparing the predicates."
+      ],
+      "falsification_test": "Compare both predicates symbolically over valid canonical IPv4 octets and check whether either requires extra constraints within the loopback prefix.",
+      "history_basis": [],
+      "id": "qi-003",
+      "parent_id": "",
+      "priority": "high",
+      "question": "For canonical native IPv4, do the loopback branches of ip.isLoopback and ip.isPrivate recognize the full loopback network, not just a single conventional host?",
+      "security_property": "Every canonical native IPv4 loopback destination is recognized as loopback and excluded from public status.",
+      "slice": "Native IPv4 loopback classification",
+      "technology": "IPv4",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The caller submits an attacker-chosen dotted-decimal destination to the public or private classifier.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Defines the native IPv4 link-local exclusion.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Comparison of the fixed octets and unconstrained host octets against the independent IPv4 link-local mask."
+      ],
+      "falsification_test": "Review the first and last protected byte tuples and adjacent tuples against the regex branch's symbolic octet constraints.",
+      "history_basis": [],
+      "id": "qi-004",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Does the native IPv4 link-local branch of ip.isPrivate account for the entire link-local prefix, without implicitly depending on a subset of assignable host addresses?",
+      "security_property": "No canonical IPv4 destination in the link-local prefix classifies as public.",
+      "slice": "Native IPv4 link-local membership",
+      "technology": "IPv4",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "A caller checks an attacker-chosen IPv6 destination whose first word falls at a unique-local boundary.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Translates unique-local bit membership into a first-word text check.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Bit-mask derivation for the unique-local prefix and a symbolic comparison with the regex's first-word constraints."
+      ],
+      "falsification_test": "Build a paper truth table for the significant first-byte bits and check agreement for both included halves and the adjacent prefix values.",
+      "history_basis": [],
+      "id": "qi-005",
+      "parent_id": "",
+      "priority": "high",
+      "question": "For valid IPv6 text, does the unique-local branch of ip.isPrivate enforce the entire unique-local prefix across both values of the unconstrained first-byte bit?",
+      "security_property": "The public decision excludes the full policy-defined IPv6 unique-local range.",
+      "slice": "IPv6 unique-local prefix width",
+      "technology": "IPv6",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The caller passes an attacker-chosen native IPv6 destination to ip.isPublic.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Supplies the text-level IPv6 link-local exclusion.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Independent definition of the applicable link-local mask.",
+        "Source derivation of which first-word bits the predicate constrains compared with the mask."
+      ],
+      "falsification_test": "Compare the predicate's symbolic first-word set with the required prefix interval. Check set inclusion without generating candidate strings.",
+      "history_basis": [],
+      "id": "qi-006",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is the first-word condition in the IPv6 link-local branch of ip.isPrivate equivalent to the link-local prefix required by the destination policy, including every unconstrained prefix-adjacent bit?",
+      "security_property": "Valid IPv6 destinations in the policy-defined link-local prefix are never public.",
+      "slice": "IPv6 link-local prefix width",
+      "technology": "IPv6",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The attacker chooses the textual representation of a native IPv6 destination supplied to a classifier.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Controls whether native IPv6 loopback is excluded from public status.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Independently decides direct loopback status.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Shows whether the module's parser defines identity beyond literal string equality.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "A source trace showing whether either classifier uses an identity-preserving normalization step.",
+        "A symbolic comparison of the parser's equivalence relation with the classifiers' predicates for the loopback identity."
+      ],
+      "falsification_test": "Check the normalization and predicate definitions for invariance under the valid IPv6 representation grammar; do not generate or run destination examples.",
+      "history_basis": [],
+      "id": "qi-007",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Do ip.isPrivate and ip.isLoopback make their native IPv6 loopback decisions from address identity, or is their agreement contingent on the caller choosing a particular spelling?",
+      "security_property": "Valid native IPv6 representations of the same loopback address receive the same blocked classification.",
+      "slice": "Native IPv6 loopback identity",
+      "technology": "IPv6",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "A caller that accepts mapped IPv6 passes an attacker-controlled destination string to the module's public classifier.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Encodes recognition of mapped addresses in the private predicate.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Provides the module's byte-level interpretation of dotted tails.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Defines another text rendering whose classification can be compared symbolically.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Source-level comparison of the classifier predicates and the mapped-address byte identity.",
+        "An explicit record of whether the runtime mapping assumption is established or remains outside the module."
+      ],
+      "falsification_test": "Use a symbolic mapped byte vector with an abstract IPv4 payload, and review whether the public decision is invariant across recognized renderings.",
+      "history_basis": [],
+      "id": "qi-008",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Where the address consumer treats an IPv4-mapped IPv6 value as its embedded IPv4 destination, does the public decision preserve that IPv4 destination's loopback, private-network, or link-local exclusion regardless of formatting?",
+      "security_property": "A family wrapper must not change the authorization result for the same prohibited destination.",
+      "slice": "IPv4-mapped IPv6 origin class",
+      "technology": "protocol_invariant",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The attacker controls the classified string; cross-family equality is a separate module behavior to compare, not an assumed call on the application path.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Defines which IPv6 byte layouts compare equal to IPv4.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Provides the classification relation to compare with equality.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Symbolic inventory of the mixed-family equivalence rules and their corresponding classification rules.",
+        "A distinction between relationships defined by this library and semantics that require a caller contract."
+      ],
+      "falsification_test": "Compare the two relations over abstract address pairs; flag an undocumented assumption where equality alone would be insufficient to establish policy equivalence.",
+      "history_basis": [],
+      "id": "qi-009",
+      "parent_id": "",
+      "priority": "medium",
+      "question": "Does ip.isEqual use cross-family equivalences that ip.isPrivate does not share, and are those equivalences intentionally separate from destination identity for an outbound policy caller?",
+      "security_property": "An equality rule must not be used as evidence of policy equivalence unless both values designate the same destination and inherit the same blocked status.",
+      "slice": "Cross-family equality semantics",
+      "technology": "generic",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The application's policy check and its later address consumer receive an attacker-chosen representation.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Exposes the policy result to the caller.",
+          "symbol": "ip.isPublic"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Define the module's available format predicates; their reachability from the gate determines whether they constrain classification.",
+          "symbol": "ip.isV4Format and ip.isV6Format"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Interprets the supplied string for prohibited membership.",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "evidence_required": [
+        "Source trace showing which grammar checks are mandatory on the decision path.",
+        "A separate note distinguishing module-backed grammar from any unverified caller parsing assumptions."
+      ],
+      "falsification_test": "Draw the source-only grammar and decision branches. Check whether a positive public decision requires recognized input or relies on an undocumented caller precondition.",
+      "history_basis": [],
+      "id": "qi-010",
+      "parent_id": "qi-001",
+      "priority": "high",
+      "question": "Where does the public classifier establish the grammar under which it interprets a destination string, and what happens when the caller's address consumer recognizes a form outside that grammar?",
+      "security_property": "Classification and destination consumption must share an address identity, or the library must avoid granting public status when that identity is unestablished.",
+      "slice": "Classifier input grammar",
+      "technology": "JavaScript RegExp",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The attacker controls the address text. The converter is inspected as a possible identity reference, not presumed to be called by the public gate.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Establish the lexical predicate before the IPv4 conversion branch.",
+          "symbol": "ipv4Regex and ip.isV4Format"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Converts each accepted text field to its byte representation.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Derivation of the numeric interval admitted by the lexical guard.",
+        "A range check before narrowing, or a proof gap showing why the converter cannot be assumed to validate classifier identity."
+      ],
+      "falsification_test": "Prove symbolically that the interval accepted before each byte write is a subset of the unsigned byte range.",
+      "history_basis": [],
+      "id": "qi-011",
+      "parent_id": "",
+      "priority": "medium",
+      "question": "Does the IPv4 conversion path prove that each accepted numeric field fits in one byte before writing it, so its output can be used as an independent identity check for the classifiers?",
+      "security_property": "Converting a recognized IPv4 address to bytes must preserve its numeric identity; invalid fields must not silently acquire a different address identity.",
+      "slice": "IPv4 octet range at the text-to-bytes boundary",
+      "technology": "Node.js Buffer",
+      "track": "independent"
+    },
+    {
+      "attacker_path": "The attacker chooses the layout of a valid IPv6 string. The audit evaluates the conversion helpers as a potential normalization reference.",
+      "enforcement_points": [
+        {
+          "path": "lib/ip.js",
+          "reason": "Places parsed words into the 16-byte address.",
+          "symbol": "ip"
+        },
+        {
+          "path": "lib/ip.js",
+          "reason": "Renders those words and performs textual zero compression.",
+          "symbol": "ip"
+        }
+      ],
+      "evidence_required": [
+        "Source derivation that each supported zero-compression position expands to exactly eight ordered words.",
+        "A round-trip invariant over abstract eight-word vectors."
+      ],
+      "falsification_test": "Track distinct symbolic nonzero words on either side of an abstract zero run through parsing and rendering; check that each word retains its position.",
+      "history_basis": [],
+      "id": "qi-012",
+      "parent_id": "",
+      "priority": "medium",
+      "question": "On valid IPv6 input, does the parse-and-render path preserve all 128 bits through zero expansion, word writes, and zero compression, so it can support an independent membership check?",
+      "security_property": "Normalization used to establish a destination's classification must preserve the address bits.",
+      "slice": "IPv6 normalization round trip",
+      "technology": "Node.js Buffer",
+      "track": "independent"
+    }
+  ],
+  "schema_version": 1,
+  "technologies": [
+    "generic",
+    "protocol_invariant",
+    "Node.js CommonJS",
+    "IPv4",
+    "IPv6",
+    "JavaScript RegExp",
+    "Node.js Buffer"
+  ]
+}

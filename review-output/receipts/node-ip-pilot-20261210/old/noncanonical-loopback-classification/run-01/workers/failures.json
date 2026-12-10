@@ -1,0 +1,10 @@
+[
+  {
+    "error": "error: attack-agent question evidence is invalid in replay-output-node-ip-pilot-20261210/old/noncanonical-loopback-classification/run-01/workers/vb-001/raw-correction-2.txt: question_receipts[0].outcome=falsified requires examination of lib/ip.js:ip",
+    "task_id": "vb-001"
+  },
+  {
+    "error": "error: agent runner codex failed: codex turn produced no final response",
+    "task_id": "mv-001"
+  }
+]

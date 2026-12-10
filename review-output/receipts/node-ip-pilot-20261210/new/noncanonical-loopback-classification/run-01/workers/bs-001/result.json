@@ -1,0 +1,82 @@
+{
+  "assumptions_preconditions": [
+    "The caller controls only the destination string. The application must rely on the library's public verdict for an access-control effect.",
+    "Actual access to a restricted destination additionally requires the downstream connector to resolve the supplied text to the same restricted bytes. No connector is in the reviewed source."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-004",
+      "attacker_path": "The caller controls the destination text evaluated by the application. If the application uses ip.isPublic as its gate, a false public verdict can affect authorization. A concrete bypass input and execution sequence are omitted.",
+      "evidence": [
+        "lib/ip.js:85-90 IPv4 format admission permits one to three decimal digits per octet without requiring canonical width.",
+        "lib/ip.js:10-14 The dotted conversion path parses each octet in radix 10 and stores its byte value, discarding presentation differences among equal valid octet values.",
+        "lib/ip.js:308-319 Private classification checks the original string with spelling-sensitive prefix patterns and has no parsed-byte fallback.",
+        "lib/ip.js:322-324 The public verdict is solely the negation of the private classifier."
+      ],
+      "poc": "No bypass PoC provided. Defensive regression criterion: accepted inputs representing the same restricted IPv4 bytes must all be non-public; forms outside the supported grammar must be rejected before classification.",
+      "question_id": "qi-004",
+      "root_cause": "ip.isPrivate applies text patterns directly to the original input instead of classifying validated IPv4 bytes or requiring a canonical spelling. ip.isPublic treats a pattern miss as public without an independent identity check.",
+      "status": "candidate",
+      "title": "Public verdict can depend on the spelling of a restricted IPv4 destination",
+      "violated_invariant": "For the outbound destination represented by accepted dotted IPv4 text, the parsed four-byte identity must determine public eligibility. All accepted spellings of the same identity must receive the same verdict, and every spelling of a restricted identity must be denied a public verdict."
+    }
+  ],
+  "coverage_gaps": [
+    "Static source review only; the supplied snapshot has no Git metadata for independent verification of the pinned commit.",
+    "No application policy or downstream parser behavior was verified."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-004",
+      "blocking_evidence": [],
+      "falsification": "Compared the complete private predicate union with the dotted grammar and radix-10 conversion. Varying unconstrained trailing octet spellings preserves a match, but the union is not invariant under all admitted equal-value spellings in prefix fields. The remaining branches require colons, and the public wrapper does not recheck identity.",
+      "falsification_performed": true,
+      "mechanism_id": "classification.ipv4.octet.spelling.invariance",
+      "outcome": "surviving",
+      "question_id": "qi-004",
+      "source_locations": [
+        {
+          "lines": "85-90",
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format"
+        },
+        {
+          "lines": "5-15",
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer"
+        },
+        {
+          "lines": "308-320",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        },
+        {
+          "lines": "322-324",
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "lib/ip.js:309-315 The pattern's unconstrained trailing fields already accept any one-to-three-digit spelling.",
+      "mechanism": "Changing only unconstrained trailing octets defeats the private match"
+    },
+    {
+      "blocking_evidence": "lib/ip.js:316-319 Every remaining alternative requires a colon, which plain dotted IPv4 lacks.",
+      "mechanism": "An IPv6-only fallback restores the private verdict for plain dotted IPv4"
+    }
+  ],
+  "source_examined": [
+    "lib/ip.js:ip.isPrivate:308-320",
+    "lib/ip.js:ip.isPublic:322-324",
+    "lib/ip.js:ip.isV4Format:85-90",
+    "lib/ip.js:ip.toBuffer:5-15"
+  ],
+  "summary": "qi-004 survives source review: IPv4 conversion and private classification use different representations, so an accepted dotted spelling can change the public verdict without changing the destination bytes. The library verdict is the observed boundary; no outbound access was tested.",
+  "tested_mechanisms": [
+    "classification.ipv4.octet.spelling.invariance"
+  ]
+}

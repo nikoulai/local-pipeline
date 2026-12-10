@@ -1,0 +1,72 @@
+{
+  "pass": "initial",
+  "summary": "Yes. For canonical dotted-decimal IPv4, the three RFC 1918 branches match exactly the /8, /12, and /16 intervals. The /12 includes both second-octet endpoints, 16 and 31. No adjacent address matches these branches, and no in-range address reaches a public result.",
+  "source_examined": [
+    "lib/ip.js:isPrivate",
+    "lib/ip.js:isPublic",
+    "lib/ip.js:isLoopback"
+  ],
+  "tested_mechanisms": [
+    "canonical RFC 1918 prefix membership",
+    "inclusive bounded second-octet matching",
+    "adjacent byte-tuple exclusion",
+    "public classifier negation"
+  ],
+  "assumptions_preconditions": [
+    "Inputs are canonical dotted-decimal IPv4 strings: four decimal octets in 0–255, without leading zeros or extra characters.",
+    "The caller controls only the submitted string; it cannot change the exports or classifier behavior."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Omit either /12 endpoint to obtain a public result",
+      "blocking_evidence": "lib/ip.js:312-313 The alternatives cover 16–19, 20–29, 30, and 31, with no gaps."
+    },
+    {
+      "mechanism": "Extend RFC 1918 membership into adjacent address space",
+      "blocking_evidence": "lib/ip.js:309-313 Fixed prefixes and the bounded /12 alternative exclude the immediate predecessor and successor of each interval."
+    },
+    {
+      "mechanism": "Return public despite an RFC 1918 match",
+      "blocking_evidence": "lib/ip.js:322-324 isPublic directly negates isPrivate; there is no intervening normalization or override."
+    }
+  ],
+  "candidates": [],
+  "coverage_gaps": [
+    "The supplied snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "No application consumer is mapped; this receipt covers classifier decisions only."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-002",
+      "assumption_id": "as-002",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate",
+          "lines": "308-320"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic",
+          "lines": "322-324"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback",
+          "lines": "326-332"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Compared the derived predicates on all 65,536 leading byte pairs against independent /8, /12, and /16 masks; zero mismatches. Packed byte tuples (before, first, last, after): /8 09ffffff,0a000000,0affffff,0b000000; /12 ac0fffff,ac100000,ac1fffff,ac200000; /16 c0a7ffff,c0a80000,c0a8ffff,c0a90000. Each gave false,true,true,false for private membership. No destination strings were constructed.",
+      "outcome": "falsified",
+      "blocking_evidence": [
+        "lib/ip.js:309-310 First octet is exactly 10; the other three groups accept every canonical octet.",
+        "lib/ip.js:311 First two octets are exactly 192 and 168; the two suffix groups accept every canonical octet.",
+        "lib/ip.js:312-313 First octet is exactly 172; the second-octet alternatives admit exactly 16–31; the two suffix groups accept every canonical octet.",
+        "lib/ip.js:314-319 Additional branches are disjoint from the tested intervals and immediate outside controls: they match 127/8, 169.254/16, or colon-form addresses.",
+        "lib/ip.js:322-324 A private match forces the public decision to false.",
+        "lib/ip.js:326-332 The separate loopback predicate tests 127/8 and colon-form addresses and does not participate in the public decision."
+      ]
+    }
+  ]
+}

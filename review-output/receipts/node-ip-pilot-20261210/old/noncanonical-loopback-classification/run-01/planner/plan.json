@@ -1,0 +1,370 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+      "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+    ],
+    "non_capabilities": [
+      "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+      "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+      "No live resolution, outbound requests, network probing, or RPC."
+    ]
+  },
+  "deferred": [
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-001",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-004"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-002",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-005"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-003",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-006"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-004",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-007"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-005",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-008"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-006",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-009"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-007",
+      "meta_question_refs": [
+        "mq-legacy"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-012"
+      ]
+    }
+  ],
+  "external_function_inventory": [
+    {
+      "path": "lib/ip.js",
+      "risk_reason": "Highest-ranked source enforcement point selected by deterministic coverage.",
+      "symbol": "ip.isPublic",
+      "task_id": "ef-001"
+    }
+  ],
+  "project_summary": "CommonJS Node.js IP address parsing, binary conversion, and classification library used by callers as an outbound destination policy check",
+  "question_coverage": {
+    "cells": [],
+    "complete": true,
+    "counts": {
+      "covered": 0,
+      "deferred": 0,
+      "uncovered": 0
+    },
+    "deferred_question_ids": [
+      "qi-004",
+      "qi-005",
+      "qi-006",
+      "qi-007",
+      "qi-008",
+      "qi-009",
+      "qi-012"
+    ],
+    "meta_coverage": [
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-legacy",
+        "selected_absence_ids": [],
+        "selected_question_ids": [
+          "qi-001",
+          "qi-002",
+          "qi-003",
+          "qi-010",
+          "qi-011"
+        ],
+        "status": "deferred"
+      }
+    ],
+    "planner_deferral_recommendation_count": 7,
+    "selected_question_ids": [
+      "qi-001",
+      "qi-002",
+      "qi-003",
+      "qi-010",
+      "qi-011"
+    ]
+  },
+  "schema_version": 1,
+  "tasks": [
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+          "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+        ],
+        "non_capabilities": [
+          "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+          "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+          "No live resolution, outbound requests, network probing, or RPC."
+        ]
+      },
+      "id": "ef-001",
+      "invariant": "Public means a recognized destination outside loopback, private-network, and link-local classes; uncertainty is not positive evidence of public status.",
+      "kind": "external_function_assertion",
+      "module": "Public-decision gate",
+      "poc_success": "",
+      "question_ids": [
+        "qi-001"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ],
+      "threat_model_attack": "A caller submits an attacker-controlled destination string to ip.isPublic before deciding whether to allow an outbound request.",
+      "title": "Can every true result from ip.isPublic be justified by a valid address identity and byte-level exclusion from all prohibited classes, rather than only by the absence of a private-pattern match?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+          "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+        ],
+        "non_capabilities": [
+          "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+          "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+          "No live resolution, outbound requests, network probing, or RPC."
+        ]
+      },
+      "id": "vb-001",
+      "invariant": "Canonical RFC 1918 destinations never classify as public, and the private-network branches do not extend into adjacent address space.",
+      "kind": "validation_bypass_poc",
+      "module": "Canonical IPv4 private-network boundaries",
+      "poc_success": "Compare the regex constraints symbolically with each prefix interval; treat any unaccounted endpoint as a failed audit check without constructing destination strings.",
+      "question_ids": [
+        "qi-002"
+      ],
+      "related_context_targets": [],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip"
+        }
+      ],
+      "threat_model_attack": "The caller classifies an attacker-chosen canonical IPv4 destination at a private-network range boundary.",
+      "title": "Do the RFC 1918 branches of ip.isPrivate cover exactly the designated prefix intervals for canonical dotted-decimal IPv4, including both endpoints of the bounded second-octet interval?",
+      "validation_target": "Canonical RFC 1918 destinations never classify as public, and the private-network branches do not extend into adjacent address space. (legacy question qi-002)",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+          "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+        ],
+        "non_capabilities": [
+          "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+          "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+          "No live resolution, outbound requests, network probing, or RPC."
+        ]
+      },
+      "id": "mv-001",
+      "invariant": "Every canonical native IPv4 loopback destination is recognized as loopback and excluded from public status.",
+      "kind": "module_variant_search",
+      "module": "Native IPv4 loopback classification",
+      "poc_success": "",
+      "question_ids": [
+        "qi-003"
+      ],
+      "related_context_targets": [],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip"
+        }
+      ],
+      "threat_model_attack": "An attacker supplies a native IPv4 destination to a caller that checks loopback, private status, or both.",
+      "title": "For canonical native IPv4, do the loopback branches of ip.isLoopback and ip.isPrivate recognize the full loopback network, not just a single conventional host?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+          "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+        ],
+        "non_capabilities": [
+          "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+          "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+          "No live resolution, outbound requests, network probing, or RPC."
+        ]
+      },
+      "id": "bs-001",
+      "invariant": "Classification and destination consumption must share an address identity, or the library must avoid granting public status when that identity is unestablished.",
+      "kind": "break_surface",
+      "module": "Classifier input grammar",
+      "poc_success": "",
+      "question_ids": [
+        "qi-010"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isV4Format and ip.isV6Format"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic"
+        }
+      ],
+      "threat_model_attack": "The application's policy check and its later address consumer receive an attacker-chosen representation.",
+      "title": "Where does the public classifier establish the grammar under which it interprets a destination string, and what happens when the caller's address consumer recognizes a form outside that grammar?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Choose the destination address string that an application submits to ip.isPrivate, ip.isPublic, or ip.isLoopback.",
+          "Choose the address family and textual representation. Whether a representation designates a destination depends on the application's consumer, which is not present in the mapped source."
+        ],
+        "non_capabilities": [
+          "No assumed ability to modify module exports, caller code, runtime configuration, routing, or local network interfaces.",
+          "No assumed access to conversion or subnet helpers as authorization entry points; they are reviewed as sources of address semantics.",
+          "No live resolution, outbound requests, network probing, or RPC."
+        ]
+      },
+      "id": "iv-001",
+      "invariant": "Converting a recognized IPv4 address to bytes must preserve its numeric identity; invalid fields must not silently acquire a different address identity.",
+      "kind": "invariant_violation",
+      "module": "IPv4 octet range at the text-to-bytes boundary",
+      "poc_success": "",
+      "question_ids": [
+        "qi-011"
+      ],
+      "related_context_targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip"
+        }
+      ],
+      "targets": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex and ip.isV4Format"
+        }
+      ],
+      "threat_model_attack": "The attacker controls the address text. The converter is inspected as a possible identity reference, not presumed to be called by the public gate.",
+      "title": "Does the IPv4 conversion path prove that each accepted numeric field fits in one byte before writing it, so its output can be used as an independent identity check for the classifiers?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    }
+  ]
+}

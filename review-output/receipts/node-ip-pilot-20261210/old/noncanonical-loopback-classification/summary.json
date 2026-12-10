@@ -1,0 +1,18 @@
+{
+  "fixture_count": 1,
+  "fixtures": {
+    "noncanonical-loopback-classification": {
+      "mean_catalog_bytes": 17416.0,
+      "mean_question_count": 12.0,
+      "passed": 0,
+      "reproduction_rate": 0.0,
+      "runs": 1,
+      "stable": false
+    }
+  },
+  "passes": 0,
+  "reproduction_rate": 0.0,
+  "runs": 1,
+  "stable_everywhere": false,
+  "stable_fixture_count": 0
+}

@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "surface_assignments": [],
+  "assumptions": [
+    {"id":"as-001","meta_question_ref":"mq-001","statement":"The public verdict is based on a validated destination identity or a source-proven equivalent restriction check, not merely a miss on the input spelling.","mechanism_id":"classification.identity_before_public_verdict"},
+    {"id":"as-002","meta_question_ref":"mq-001","statement":"The native IPv6 loopback predicate preserves the restricted verdict across valid spellings of the same loopback identity.","mechanism_id":"classification.ipv6_loopback_spelling_invariance"},
+    {"id":"as-003","meta_question_ref":"mq-001","statement":"The private predicate preserves the embedded IPv4 restriction across equivalent spellings of a recognized IPv4-mapped IPv6 identity.","mechanism_id":"classification.mapped_ipv4_restriction_inheritance"},
+    {"id":"as-004","meta_question_ref":"mq-001","statement":"For accepted dotted IPv4 strings, private classification follows the parsed octet values rather than their presentation.","mechanism_id":"classification.ipv4_octet_spelling_invariance"},
+    {"id":"as-005","meta_question_ref":"mq-002","statement":"Private classification excludes the entire IPv6 link-local allocation from the public verdict.","mechanism_id":"classification.ipv6_link_local_prefix_coverage"},
+    {"id":"as-006","meta_question_ref":"mq-002","statement":"The native IPv4 private-network predicates cover all canonically written members of each protected private-network allocation.","mechanism_id":"classification.ipv4_private_range_coverage"},
+    {"id":"as-007","meta_question_ref":"mq-002","statement":"The private and loopback classifiers both recognize every canonical IPv4 loopback address.","mechanism_id":"classification.ipv4_loopback_range_coverage"},
+    {"id":"as-008","meta_question_ref":"mq-002","statement":"The native IPv4 link-local predicate covers the full allocation, including its boundaries.","mechanism_id":"classification.ipv4_link_local_range_coverage"},
+    {"id":"as-009","meta_question_ref":"mq-002","statement":"The IPv6 unique-local predicate recognizes canonical addresses throughout both halves of the protected prefix.","mechanism_id":"classification.ipv6_unique_local_prefix_coverage"}
+  ],
+  "questions": [
+    {
+      "id":"qi-001","track":"independent","technology":"JavaScript","question_kind":"absence","meta_question_ref":"mq-001","assumption_id":"as-001",
+      "assumption_under_test":"The public verdict is based on a validated destination identity or a source-proven equivalent restriction check, not merely a miss on the input spelling.",
+      "surface_id":"surface-001","slice":"Destination string to public verdict",
+      "question":"Is a destination-identity check, or a source-proven equivalent restriction relation, absent before ip.isPublic returns true?",
+      "security_property":"A miss on the supplied spelling is not by itself proof of a public destination.",
+      "attacker_path":"The caller supplies the destination string directly to the documented public classifier.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPublic","reason":"Owns the affirmative public verdict."},{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Provides the restriction decision used by the public verdict."},{"path":"lib/ip.js","symbol":"ip.toBuffer","reason":"Provides the module's byte-level interpretation for comparison with the classification path."}],
+      "evidence_required":["Static trace of every affirmative return to a validated identity relation or a source-proven equivalent restriction check."],
+      "falsification_test":"Trace the affirmative return and identify a source-proven identity relation that dominates it. A format-only check is not sufficient.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-002","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-001","assumption_id":"as-002",
+      "assumption_under_test":"The native IPv6 loopback predicate preserves the restricted verdict across valid spellings of the same loopback identity.",
+      "surface_id":"surface-001","slice":"Native IPv6 loopback text matching",
+      "question":"How can the caller's choice of a valid IPv6 spelling make the native loopback predicate in ip.isPrivate fail to preserve the restriction for the same parsed loopback identity?",
+      "security_property":"Textual variation does not change the public verdict for native IPv6 loopback.",
+      "attacker_path":"The caller controls the textual representation of an IPv6 destination.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Contains the native IPv6 loopback predicate on the public-decision path."},{"path":"lib/ip.js","symbol":"ip.isEqual","reason":"Provides a source-local check of equality between parsed IPv6 identities."}],
+      "evidence_required":["Static comparison of the spellings that parse to the native loopback identity with those covered by the complete private predicate."],
+      "falsification_test":"Show that every valid spelling in the parsed loopback equivalence class is covered by at least one private branch.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-003","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-001","assumption_id":"as-003",
+      "assumption_under_test":"The private predicate preserves the embedded IPv4 restriction across equivalent spellings of a recognized IPv4-mapped IPv6 identity.",
+      "surface_id":"surface-001","slice":"IPv4-mapped IPv6 restriction matching",
+      "question":"How can the caller's choice of spelling for an IPv4-mapped IPv6 identity make the mapped-address checks in ip.isPrivate fail to preserve the embedded IPv4 restriction?",
+      "security_property":"Equivalent spellings of an IPv4-mapped destination inherit the restriction of the same embedded IPv4 identity.",
+      "attacker_path":"The caller supplies the spelling of an IPv4-mapped IPv6 destination to the classifier.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Contains mapped-address handling in the IPv4 restriction branches."},{"path":"lib/ip.js","symbol":"ip.isEqual","reason":"Defines the module's cross-family equality comparison."},{"path":"lib/ip.js","symbol":"ip.toBuffer","reason":"Converts mixed address text to the bytes consumed by equality."}],
+      "evidence_required":["Static comparison of mapped forms recognized by conversion and equality with the coverage of the private classifier."],
+      "falsification_test":"Prove that whenever a valid mapped spelling compares equal to a restricted IPv4 identity, at least one private branch covers that spelling.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-004","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-001","assumption_id":"as-004",
+      "assumption_under_test":"For accepted dotted IPv4 strings, private classification follows the parsed octet values rather than their presentation.",
+      "surface_id":"surface-001","slice":"Dotted IPv4 matching versus decimal conversion",
+      "question":"How can the caller's choice of an accepted dotted IPv4 spelling make the IPv4 text checks in ip.isPrivate fail to preserve the restriction for unchanged octet values?",
+      "security_property":"Accepted dotted forms with the same restricted IPv4 bytes receive the same public verdict.",
+      "attacker_path":"The caller supplies a dotted IPv4 destination string without controlling conversion or classification.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Implements textual membership checks for protected IPv4 ranges."},{"path":"lib/ip.js","symbol":"ip.isV4Format","reason":"Defines the dotted format admitted by conversion."},{"path":"lib/ip.js","symbol":"ip.toBuffer","reason":"Defines the numeric interpretation of the admitted octets."}],
+      "evidence_required":["Source-level relation between admitted spellings of valid decimal octets and the restricted patterns that inspect those octets."],
+      "falsification_test":"Show that the union of IPv4 restriction patterns is invariant under every admitted spelling change that preserves valid decimal octet values.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-005","track":"independent","technology":"JavaScript","question_kind":"absence","meta_question_ref":"mq-002","assumption_id":"as-005",
+      "assumption_under_test":"Private classification excludes the entire IPv6 link-local allocation from the public verdict.",
+      "surface_id":"surface-001","slice":"Canonical IPv6 link-local membership",
+      "question":"Is enforcement of full IPv6 link-local prefix membership absent before ip.isPublic returns true?",
+      "security_property":"No canonical member of the IPv6 link-local allocation is classified as public.",
+      "attacker_path":"The caller supplies a canonically written IPv6 destination to the public classifier.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Contains the link-local address predicate relied on by the public classifier."},{"path":"lib/ip.js","symbol":"ip.isPublic","reason":"Turns the restriction result into the public verdict."}],
+      "evidence_required":["Static prefix-coverage proof or gap analysis for the union of all branches that can exclude canonical IPv6 link-local inputs from public classification."],
+      "falsification_test":"Show that the source excludes every canonical address in the IPv6 link-local allocation, whether through one branch or the union of branches.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-006","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-002","assumption_id":"as-006",
+      "assumption_under_test":"The native IPv4 private-network predicates cover all canonically written members of each protected private-network allocation.",
+      "surface_id":"surface-001","slice":"Canonical IPv4 private-network intervals",
+      "question":"How can the caller's choice of a canonical IPv4 address within a protected private-network allocation make the existing range predicates in ip.isPrivate fail to recognize membership?",
+      "security_property":"Each protected native IPv4 private-network allocation is excluded from public access in full.",
+      "attacker_path":"The caller chooses a canonical IPv4 destination within a private-network allocation.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Encodes the private-network prefixes and decimal interval checks."},{"path":"lib/ip.js","symbol":"ip.isPublic","reason":"Uses their combined restriction result."}],
+      "evidence_required":["Static comparison of the predicates' decimal bounds and free octets with each protected allocation's complete numeric interval."],
+      "falsification_test":"Prove interval inclusion for each protected allocation across all canonical octet values, not just selected endpoints.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-007","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-002","assumption_id":"as-007",
+      "assumption_under_test":"The private and loopback classifiers both recognize every canonical IPv4 loopback address.",
+      "surface_id":"surface-001","slice":"Canonical IPv4 loopback classifier agreement",
+      "question":"How can the caller's choice of a canonical IPv4 loopback address cause either existing loopback predicate to miss a member of the loopback allocation?",
+      "security_property":"All canonical IPv4 loopback destinations receive a restricted verdict and are recognized by the dedicated loopback classifier.",
+      "attacker_path":"The caller chooses a canonical IPv4 destination within the loopback allocation.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Enforces loopback exclusion on the public-decision path."},{"path":"lib/ip.js","symbol":"ip.isLoopback","reason":"Provides the separate loopback signal to callers."}],
+      "evidence_required":["Source-level comparison of both predicates over the full canonical IPv4 loopback interval."],
+      "falsification_test":"Show that both predicates accept every required canonical member regardless of the host octets.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-008","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-002","assumption_id":"as-008",
+      "assumption_under_test":"The native IPv4 link-local predicate covers the full allocation, including its boundaries.",
+      "surface_id":"surface-001","slice":"Canonical IPv4 link-local interval",
+      "question":"How can the caller's choice of a canonical member of the IPv4 link-local allocation make the existing link-local predicate in ip.isPrivate fail to exclude it?",
+      "security_property":"All canonical IPv4 link-local destinations, including allocation endpoints, are excluded from public classification.",
+      "attacker_path":"The caller chooses a canonical IPv4 link-local destination.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Contains the IPv4 link-local membership predicate."}],
+      "evidence_required":["Static comparison of the predicate's fixed and variable octets with the protected allocation."],
+      "falsification_test":"Show that every canonical octet combination within the protected prefix is matched, including both endpoints.",
+      "priority":"high","history_basis":[],"parent_id":""
+    },
+    {
+      "id":"qi-009","track":"independent","technology":"JavaScript","question_kind":"bypass","meta_question_ref":"mq-002","assumption_id":"as-009",
+      "assumption_under_test":"The IPv6 unique-local predicate recognizes canonical addresses throughout both halves of the protected prefix.",
+      "surface_id":"surface-001","slice":"Canonical IPv6 unique-local prefix",
+      "question":"How can the caller's choice of a canonical IPv6 unique-local address make the existing prefix predicate in ip.isPrivate fail to recognize membership?",
+      "security_property":"The entire IPv6 unique-local allocation is excluded from public classification.",
+      "attacker_path":"The caller chooses a canonical IPv6 destination within the unique-local allocation.",
+      "enforcement_points":[{"path":"lib/ip.js","symbol":"ip.isPrivate","reason":"Contains the unique-local prefix predicate used by public classification."}],
+      "evidence_required":["Static comparison of the prefix predicate's accepted leading words with all first words in the protected prefix."],
+      "falsification_test":"Prove coverage for every first word in both prefix halves and show that the remaining canonical words cannot narrow that coverage.",
+      "priority":"high","history_basis":[],"parent_id":""
+    }
+  ],
+  "deferred":[]
+}

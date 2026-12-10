@@ -1,0 +1,69 @@
+{
+  "pass": "initial",
+  "summary": "Yes. For canonical native IPv4, both predicates recognize all of 127.0.0.0/8, not just 127.0.0.1. ip.isPublic negates ip.isPrivate, so every address in that prefix is excluded from public status. No candidate survives within this lane.",
+  "source_examined": [
+    "lib/ip.js:ip.isPrivate",
+    "lib/ip.js:ip.isPublic",
+    "lib/ip.js:ip.isLoopback",
+    "lib/ip.js:ip.loopback"
+  ],
+  "tested_mechanisms": [
+    "canonical native IPv4 loopback prefix coverage",
+    "public classification as the complement of private classification",
+    "single-host constructor versus loopback predicate"
+  ],
+  "assumptions_preconditions": [
+    "Inputs are native IPv4 strings consisting of four decimal octets in 0–255, with no leading zeroes, whitespace, family prefix, or suffix.",
+    "The attacker controls the address string, not the classifier implementation or caller behavior."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "A canonical 127/8 address misses the loopback predicate",
+      "blocking_evidence": "lib/ip.js:326-328 The first octet must be 127; all three remaining octets are unrestricted within the canonical input domain."
+    },
+    {
+      "mechanism": "A canonical 127/8 address misses the private predicate and is classified as public",
+      "blocking_evidence": "lib/ip.js:314-324 The 127 branch accepts every canonical tail, and ip.isPublic negates the resulting true value."
+    },
+    {
+      "mechanism": "The conventional host returned by ip.loopback limits loopback classification",
+      "blocking_evidence": "lib/ip.js:334-345 ip.loopback returns a representative address; neither classifier delegates to it."
+    }
+  ],
+  "candidates": [],
+  "coverage_gaps": [
+    "The snapshot has no Git metadata, so its commit identity could not be independently verified.",
+    "No downstream destination consumer is in scope; noncanonical and non-native representations were not assessed."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-003",
+      "assumption_id": "as-003",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate",
+          "lines": "308-320"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic",
+          "lines": "322-324"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback",
+          "lines": "326-332"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Symbolically reduced both 127 branches over canonical IPv4. Each matches iff the first octet is 127, equivalent to masking with 255.0.0.0 and comparing to 127.0.0.0. The optional prefix is absent and the missing end anchor in ip.isLoopback changes nothing on this domain. Both loopback endpoints are loopback and nonpublic; the adjacent addresses are neither loopback nor private.",
+      "outcome": "falsified",
+      "blocking_evidence": [
+        "lib/ip.js:308-320 The private predicate ORs in an anchored 127 branch that accepts every canonical tail, with no additional condition that can veto the match.",
+        "lib/ip.js:322-324 The public predicate returns the negation of the private predicate.",
+        "lib/ip.js:326-332 On canonical native IPv4 the loopback predicate accepts exactly the 127 prefix; the additional alternatives require colon notation."
+      ]
+    }
+  ]
+}

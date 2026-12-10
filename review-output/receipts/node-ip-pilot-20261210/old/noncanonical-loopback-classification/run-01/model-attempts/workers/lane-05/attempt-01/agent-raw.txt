@@ -1,0 +1,91 @@
+{
+  "pass": "initial",
+  "summary": "qi-011: No. The IPv4 format check admits decimal fields from 0 to 999, but the converter masks each parsed value to eight bits without checking that it is at most 255. The bytes are not an independent validity or identity check. The mapped classifiers do not call the converter, so this is a conversion defect, not an established classifier bypass.",
+  "source_examined": [
+    "lib/ip.js:5-59",
+    "lib/ip.js:61-72",
+    "lib/ip.js:85-94",
+    "lib/ip.js:308-332"
+  ],
+  "tested_mechanisms": [
+    "IPv4 lexical field count and width",
+    "Decimal interpretation and pre-write range enforcement",
+    "Eight-bit narrowing and valid boundary preservation",
+    "IPv4 conversion reuse in the IPv6 branch",
+    "Conversion reachability from public classifiers"
+  ],
+  "assumptions_preconditions": [
+    "IPv4 identity requires exactly four decimal fields in order, each in the inclusive range 0–255. The format guard establishes field count and width, but not the numeric bound.",
+    "Parsing in radix 10 must preserve each field's decimal value until its range is checked. The source supplies the radix explicitly; the attacker cannot change it.",
+    "Successful conversion must write the same four numeric octets. This analysis uses the default offset and allocated buffer; the attacker is not assumed to control buffer arguments or module exports.",
+    "The attacker can vary the string given to the classifiers, but cannot require the application to call the converter. Using conversion as an identity check would require a caller path not shown here.",
+    "Any claim about a consumed destination requires agreement with the caller's address parser and routing. Neither is present in the mapped source."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Lexical width proves octet range",
+      "blocking_evidence": "lib/ip.js:85-89 The regex limits the count of digits, but admits decimal values greater than 255."
+    },
+    {
+      "mechanism": "Byte write or invalid-address fallback rejects an out-of-range field",
+      "blocking_evidence": "lib/ip.js:10-14 The branch sets the result buffer and masks the parsed number before assignment; the original value is never range-checked."
+    },
+    {
+      "mechanism": "IPv6 dotted-field delegation independently validates the octets",
+      "blocking_evidence": "lib/ip.js:19-29 The IPv6 branch delegates recognized dotted fields to the same converter without an additional octet-range check."
+    },
+    {
+      "mechanism": "Conversion changes the public, private, or loopback decision",
+      "blocking_evidence": "lib/ip.js:308-332 Private and loopback decisions test the original string; public negates the private result. None calls the converter."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-011",
+      "assumption_id": "as-011",
+      "title": "IPv4 conversion narrows decimal fields without validating their range",
+      "status": "lead",
+      "root_cause": "The converter treats a lexical format match as sufficient admission. It does not check all four parsed values against 0–255 before writing them through an eight-bit mask.",
+      "attacker_path": "Address text is attacker-controlled at the classifiers only. The conversion defect matters to that boundary only if an application separately uses the converter as an identity check, which the mapped source does not establish.",
+      "violated_invariant": "A dotted-decimal IPv4 destination admitted to byte conversion must have four valid unsigned octets, and the returned bytes must preserve their numeric values in order. If any field is invalid, reject the address rather than returning bytes for a different identity.",
+      "evidence": [
+        "lib/ip.js:85-89 The format predicate enforces four one-to-three-digit fields, so the lexical numeric interval is 0–999.",
+        "lib/ip.js:10-14 The converter parses in base 10 and applies an eight-bit mask before each write, without checking the field's numeric range.",
+        "lib/ip.js:54-58 The fallback throws only if no result buffer was selected; it does not validate any parsed octet.",
+        "lib/ip.js:308-332 The classifiers act on text and do not consume the converter output."
+      ],
+      "poc": "Static range proof only; no exploit reproduction. A policy-level demonstration is blocked by the absence of a mapped caller that uses conversion output to establish destination identity."
+    }
+  ],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "The caller's destination parser and any use of conversion as an identity check are not mapped. No runtime or network tests were run."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-011",
+      "assumption_id": "as-011",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex and ip.isV4Format",
+          "lines": "85-90"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer",
+          "lines": "5-59"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate, ip.isPublic, and ip.isLoopback",
+          "lines": "308-332"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Derived 0–999 independently for each decimal field from the regex and compared it with the unsigned byte range 0–255. The intervals are not a subset. As valid controls, 0 and 255 are unchanged by the mask. The IPv4 branch has no numeric rejection before or after writing; the IPv6 dotted-field route reuses that branch. None of the three classifiers calls it.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

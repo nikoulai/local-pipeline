@@ -1,0 +1,100 @@
+{
+  "pass": "initial",
+  "summary": "No. The IPv4 format check establishes field count and decimal syntax, not octet range. The converter narrows accepted fields without first validating them, so its output is not an independent identity check for the classifiers. Their mapped decision paths do not call the converter.",
+  "source_examined": [
+    "lib/ip.js:ip",
+    "lib/ip.js:ipv4Regex and ip.isV4Format",
+    "lib/ip.js:ip.toBuffer",
+    "lib/ip.js:ip.isPrivate",
+    "lib/ip.js:ip.isPublic",
+    "lib/ip.js:ip.isLoopback"
+  ],
+  "tested_mechanisms": [
+    "IPv4 field count and decimal syntax",
+    "Unsigned octet range before narrowing",
+    "Invalid-address fallback reachability",
+    "Embedded IPv4 conversion delegation",
+    "Classifier dependence on the converter"
+  ],
+  "assumptions_preconditions": [
+    "The input is attacker-selected text; exports, caller code, and runtime configuration are fixed.",
+    "IPv4 conversion requires four decimal fields. The format guard enforces their count and digit syntax, so the attacker cannot vary those and still pass that guard.",
+    "Every accepted decimal field must fit in an unsigned byte. The attacker controls field values, and the lexical guard does not enforce that bound.",
+    "The byte-write analysis assumes normal buffer allocation and offset. No caller-supplied buffer or offset control is needed to show the missing check.",
+    "Use as a policy identity reference requires a caller to invoke the converter and establish agreement with its destination consumer. Neither is established by control of classifier input."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Trigger conversion merely by calling a mapped classifier",
+      "blocking_evidence": "lib/ip.js:308-332 The classifiers use regexes directly or negate isPrivate; none invokes toBuffer."
+    },
+    {
+      "mechanism": "Reject lexically accepted out-of-range fields through the final invalid-address fallback",
+      "blocking_evidence": "lib/ip.js:10-14 The accepted IPv4 branch initializes a result and writes masked fields; the fallback at lines 54-56 only checks whether a result exists."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-011",
+      "assumption_id": "as-011",
+      "title": "IPv4 conversion silently narrows out-of-range fields",
+      "status": "lead",
+      "root_cause": "The IPv4 format guard checks digit count only. toBuffer masks the base-10 parse with 0xff and writes it without first checking the unsigned byte range.",
+      "attacker_path": "A constrained caller can choose text with fields outside the valid octet range. That text reaches the classifiers, not the conversion sink. The missing check is established in the reference converter; a policy bypass is not established.",
+      "violated_invariant": "IPv4 destination identity at the text-to-bytes boundary must be conserved: accept only fields representing decimal octets in 0–255 and return bytes for that same address; reject invalid fields rather than returning bytes for a different address.",
+      "evidence": [
+        "lib/ip.js:85 The IPv4 regex admits four fields of one to three decimal digits each, a per-field numeric interval of 0–999.",
+        "lib/ip.js:88-90 isV4Format returns the regex result without a numeric check.",
+        "lib/ip.js:10-14 The IPv4 conversion branch parses each field in base 10, masks it to eight bits, and writes it without a range comparison.",
+        "lib/ip.js:54-58 The fallback throws only when no result exists; it does not validate the returned bytes."
+      ],
+      "poc": "Policy-path reproduction is blocked by the mapped call graph: lib/ip.js:308-332 never invokes the converter. The source-only control is an in-range field at the upper byte bound, which the mask preserves."
+    }
+  ],
+  "coverage_gaps": [
+    "No application destination consumer is mapped, so destination identity agreement and policy impact are not established.",
+    "The supplied source snapshot has no accessible Git metadata; the stated commit could not be independently verified."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-011",
+      "assumption_id": "as-011",
+      "source_locations": [
+        {
+          "path": "lib/ip.js",
+          "symbol": "ipv4Regex and ip.isV4Format",
+          "lines": "85-90"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip",
+          "lines": "1-59"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.toBuffer",
+          "lines": "5-59"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPrivate",
+          "lines": "308-320"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isPublic",
+          "lines": "322-324"
+        },
+        {
+          "path": "lib/ip.js",
+          "symbol": "ip.isLoopback",
+          "lines": "326-332"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Derived 0–999 from the lexical guard and compared it with 0–255 before the write. The in-range control preserves its value; the intervals are not subsets and no stage rejects out-of-range fields. Embedded IPv4 delegates to the same converter. None of the three classifiers reaches it.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}
