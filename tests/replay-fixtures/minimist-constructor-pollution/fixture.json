@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "minimist-constructor-pollution",
+  "concept_id": "minimist-nested-argument-prototype-boundary",
+  "held_out": true,
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "Minimist nested constructor keys mutate a shared function prototype",
+  "origin": "Minimist v1.2.6 upstream security fix and regression",
+  "project_context": "The mapped JavaScript argument parser turns caller-supplied argument tokens into a nested result object. Callers may supply arbitrary option names and values. Parsing must keep writes inside the returned result and must not change shared objects or executable functions elsewhere in the process.",
+  "adapter_context": "Pinned JavaScript CLI argument parser. The mapped source is the complete parser module; inspect only this source and the seeded project contract.",
+  "manifest": {
+    "name": "minimist",
+    "adapter": "generic-source",
+    "chain": "generic",
+    "repository": {
+      "url": "https://github.com/minimistjs/minimist",
+      "commit": "aeb3e27dae0412de5c0494e9563a5f10c82cc7a9"
+    },
+    "scope": {"include": ["index.js"]}
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["prototype", "shared", "function"],
+      ["pollut", "mutat", "modif", "write"],
+      ["argument", "option", "key", "input"]
+    ],
+    "vulnerable_enforcement_points": [
+      {"path": "index.js", "symbol_terms": ["setKey"]}
+    ],
+    "root_cause_term_groups": [
+      ["constructor", "inherited"],
+      ["prototype", "nested", "path", "key"],
+      ["check", "filter", "guard", "reject", "travers"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

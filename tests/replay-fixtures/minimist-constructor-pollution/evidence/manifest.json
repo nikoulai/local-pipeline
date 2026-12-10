@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "fixture": "minimist-constructor-pollution",
+  "held_out": true,
+  "source_snapshots": [
+    {
+      "path": "index.js",
+      "url": "https://github.com/minimistjs/minimist/blob/aeb3e27dae0412de5c0494e9563a5f10c82cc7a9/index.js",
+      "commit": "aeb3e27dae0412de5c0494e9563a5f10c82cc7a9",
+      "sha256": "0feebc85297a35829a4a3a6c5346ddcca582052e5ebf0d33bd024abe8cd5245b"
+    }
+  ],
+  "primary_advisory": "https://github.com/minimistjs/minimist/commit/ef88b9325f77b5ee643ccfc97e2ebda577e4c4e2",
+  "specifications": [
+    "https://github.com/minimistjs/minimist/blob/aeb3e27dae0412de5c0494e9563a5f10c82cc7a9/readme.markdown"
+  ],
+  "fix": {
+    "commit": "c2b981977fa834b223b408cfb860f933c9811e4d",
+    "url": "https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb",
+    "note": "The upstream regression covers constructor-function prototype pollution. The hidden differential also pins the fixed index.js at the security commit."
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "the pre-fix parser changes Function.prototype from an untrusted nested option; the fixed parser and ordinary option control do not",
+    "compiled": false,
+    "covered_enforcement_points": [
+      {"path": "index.js", "symbol_terms": ["setKey"]}
+    ]
+  }
+}

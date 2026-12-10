@@ -1,18 +1,19 @@
 # Primary-source provenance for known-bug replay concepts
 
-Verified 2026-12-02. This note uses only upstream advisories, releases,
+Original corpus verified 2026-12-02; the Minimist holdout was added 2026-12-10.
+This note uses only upstream advisories, releases,
 source commits, official specifications, fix diffs, and upstream tests. It does
 not use third-party articles as evidence.
 
-The repository has no separate review/evidence documentation directory. This
-file therefore lives beside the replay-fixture authoring rules in
-`tests/replay-fixtures/README.md`. No fixture or application code is changed by
-this review.
+This file lives beside the replay-fixture authoring rules in
+`tests/replay-fixtures/README.md`. The new holdout changes replay fixtures only;
+it does not modify any target application repository.
 
 ## Result summary
 
 | Replay slot | Upstream basis | Vulnerable parent pinned | Fix pinned | Exact upstream regression? | Provenance decision |
 | --- | --- | --- | --- | --- | --- |
+| `minimist-constructor-pollution` | Minimist v1.2.6 security notice for additional prototype pollution | `aeb3e27dae0412de5c0494e9563a5f10c82cc7a9` (v1.2.5 release) | `c2b981977fa834b223b408cfb860f933c9811e4d` | Yes, upstream test commit `bc8ecee43875261f4f17eb20b1243d3ed15e70eb` | New non EVM holdout. The complete pre-fix parser is byte-pinned; a hidden differential executes the original and fixed modules in separate Node processes. |
 | `guarded-handlers-gap` | Parse Server GHSA-vc89-5g3r-cmhh / CVE-2026-29182 | `9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7` | `6c79da91fc5ec6f2a0bb69a0ca6a886c1585754f` | Yes, in the fix | Verified on the 8.x line used by the fixture; missing per-handler read-only rejection. |
 | `rotated-secret-init` | Elysia 1.4.19 security fix | `3a08c2de6d5951c3f93afc0061c5c39fbe67d09f` | `d0cea55cd5ff1129194c4b248ad81f8470d68a3d` | **No exact combined case** | Verified, with an important correction: 1.4.19 is the fixed release; 1.4.18 is a vulnerable released snapshot. |
 | `unconstrained-witness` | Zebra/halo2/Orchard GHSA-ww9q-8r59-xv46 / CVE-2026-54496 | `c87f5d74e7f85c55ad3a42569aeeb0ab5ea5d678` | `d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a` | Yes, in the fix | Verified only after correcting the concept from an arbitrary balance-delta witness to an unanchored variable-base point. |
@@ -20,8 +21,25 @@ this review.
 | replacement for `unrendered-signature-fields` | Zebra GHSA-8m29-fpq5-89jj / CVE-2026-41583 | `9f2ffcb65fba9fde168c98c546c2952dfcdf98fa` | `1f605eca5c55e3b65229fa01a97d9aa84fd37447` | Yes, in the fix | Verified replacement: raw sighash-type consensus handling, not a wallet display/signing mismatch. |
 
 “Vulnerable parent” means the first parent of the cited fix and is the preferred
-source pin for a replay slice. A separately tagged vulnerable release is noted
+source pin for a replay slice. The new Minimist fixture uses the v1.2.5 release
+as a vulnerable snapshot before the cited fix. A separately tagged vulnerable release is noted
 where useful.
+
+## New holdout: `minimist-constructor-pollution`
+
+The [upstream security notice](https://github.com/minimistjs/minimist/commit/ef88b9325f77b5ee643ccfc97e2ebda577e4c4e2)
+identifies an additional prototype pollution issue through v1.2.5 and directs users to
+v1.2.6. The fixture pins the complete `index.js` at the
+[v1.2.5 commit](https://github.com/minimistjs/minimist/tree/aeb3e27dae0412de5c0494e9563a5f10c82cc7a9)
+with SHA-256 `0feebc85297a35829a4a3a6c5346ddcca582052e5ebf0d33bd024abe8cd5245b`.
+The [fix](https://github.com/minimistjs/minimist/commit/c2b981977fa834b223b408cfb860f933c9811e4d)
+adds `isConstructorOrProto` checks to both writes in `setKey`; the
+[upstream test](https://github.com/minimistjs/minimist/commit/bc8ecee43875261f4f17eb20b1243d3ed15e70eb)
+exercises a nested constructor-function path. The hidden differential runs that path against
+the pinned vulnerable module and the fixed module (upstream Git blob
+`d9c3eb79f237a34fb0adc9b6ae3c00d004848e6e`), plus an ordinary-option control. It does
+not execute repository lifecycle scripts or use a network service. The model-visible
+workspace contains only the pre-fix module and neutral seeded context.
 
 ## 1. `guarded-handlers-gap`: Parse Server read-only master key
 

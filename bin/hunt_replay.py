@@ -16,12 +16,14 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 from typing import Any, Callable
 
 from hunt_questions import (
@@ -1059,6 +1061,16 @@ def score_complete_lane(catalog: dict[str, Any], fixture: dict[str, Any], *,
         "note": "only confirmed-executable or confirmed-differential with a zero-exit execution receipt counts",
     }
     chain_passed = bool(architect_passed and chain_planner_passed and complete_chain)
+    verified_question_ids = sorted({
+        str(reach.get("question_id", ""))
+        for reach, candidate, verdict in evaluated
+        if candidate and verdict
+    })
+    result["verified_question_ids"] = verified_question_ids
+    result["useful_question_count"] = len(verified_question_ids)
+    result["verified_root_cause_count"] = int(
+        bool(verified_question_ids) and fixture["expectations"].get("claim_disposition") is None
+    )
     result["invariant_to_verified_root_cause"] = {
         "passed": chain_passed,
         "question_id": str(complete_chain[0].get("question_id", "")) if complete_chain else "",
@@ -1745,6 +1757,7 @@ def run_replay(
                 results.append(completed)
                 continue
             _archive_interrupted_trial(run_dir)
+        trial_started = time.perf_counter()
         stage = Path(tempfile.mkdtemp(prefix="paired-replay-stage-"))
         model_work_root = stage / "model-work"
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -1831,12 +1844,16 @@ def run_replay(
                     )
             score["implementation"] = implementation
             score["trial_seed"] = trial_seed
+            score.setdefault("useful_question_count", 0)
+            score.setdefault("verified_root_cause_count", 0)
+            score.setdefault("verified_question_ids", [])
             score["cost"] = _aggregate_usage(model_work_root)
             _preserve_usage(model_work_root, run_dir / "usage")
             if model_work_root.is_dir():
                 shutil.copytree(
                     model_work_root, run_dir / "model-attempts", dirs_exist_ok=True,
                 )
+            score["elapsed_seconds"] = round(time.perf_counter() - trial_started, 3)
             (run_dir / "score.json").write_text(
                 json.dumps(score, indent=2, sort_keys=True) + "\n"
             )
@@ -1854,6 +1871,10 @@ def run_replay(
                 "trial_seed": trial_seed,
                 "lane_count": 0,
                 "lane_budget": REPLAY_LANE_BUDGET,
+                "useful_question_count": 0,
+                "verified_root_cause_count": 0,
+                "verified_question_ids": [],
+                "elapsed_seconds": round(time.perf_counter() - trial_started, 3),
                 "cost": _aggregate_usage(model_work_root),
                 "false_positive_rejection": {
                     "passed": fixture["expectations"].get("claim_disposition") is None,
@@ -2015,11 +2036,36 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
         raise ValueError("paired arms must have the same number of results")
     arms: dict[str, Any] = {}
     for name, results in (("old", old_results), ("new", new_results)):
-        metrics = {
-            metric: sum(_metric_value(result, path) for result in results) / len(results)
-            if results else 0.0
-            for metric, path in PAIRED_METRICS.items()
-        }
+        durations = [item.get("elapsed_seconds") for item in results]
+        timing_complete = all(
+            isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value >= 0
+            for value in durations
+        )
+        elapsed_seconds = sum(durations) if timing_complete else None
+        yield_complete = all(
+            isinstance(item.get("useful_question_count"), int)
+            and isinstance(item.get("verified_root_cause_count"), int)
+            and isinstance(item.get("question_count"), int)
+            for item in results
+        )
+        measurement_valid = timing_complete and yield_complete and all(
+            not item.get("runner_error") for item in results
+        )
+        useful_questions = sum(item["useful_question_count"] for item in results) if yield_complete else None
+        verified_roots = sum(item["verified_root_cause_count"] for item in results) if yield_complete else None
+        generated_questions = sum(item["question_count"] for item in results) if yield_complete else None
+        metrics = {}
+        for metric, path in PAIRED_METRICS.items():
+            relevant = results
+            if metric == "false_positive_rejection":
+                relevant = [item for item in results if fixtures[item["fixture"]]["expectations"].get(
+                    "claim_disposition"
+                ) is not None]
+            metrics[metric] = (
+                sum(_metric_value(item, path) for item in relevant) / len(relevant)
+                if relevant else None if metric == "false_positive_rejection" else 0.0
+            )
         arms[name] = {
             "runs": len(results),
             "metrics": metrics,
@@ -2041,6 +2087,20 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
                 float(result.get("cost", {}).get("estimated_cost_usd", 0.0))
                 for result in results
             ),
+            "elapsed_seconds": elapsed_seconds,
+            "timing_complete": timing_complete,
+            "yield_measurement_valid": measurement_valid,
+            "generated_questions": generated_questions,
+            "useful_questions": useful_questions,
+            "useful_question_rate": (
+                useful_questions / generated_questions
+                if measurement_valid and generated_questions and useful_questions is not None else None
+            ),
+            "verified_root_causes": verified_roots,
+            "verified_root_causes_per_hour": (
+                verified_roots * 3600 / elapsed_seconds
+                if measurement_valid and elapsed_seconds and verified_roots is not None else None
+            ),
         }
     fixture_rows = []
     strict_improvements = []
@@ -2056,6 +2116,12 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
             "old": {}, "new": {},
         }
         for metric, metric_path in PAIRED_METRICS.items():
+            if metric == "false_positive_rejection" and fixtures[fixture_name]["expectations"].get(
+                "claim_disposition"
+            ) is None:
+                row["old"][metric] = None
+                row["new"][metric] = None
+                continue
             old_rate = sum(_metric_value(item, metric_path) for item in old_fixture) / len(old_fixture)
             new_rate = sum(_metric_value(item, metric_path) for item in new_fixture) / len(new_fixture)
             row["old"][metric] = old_rate
@@ -2067,7 +2133,11 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
             strict_improvements.append(fixture_name)
             chain_strict_improvements.append(fixture_name)
         precision_target = "false_positive_rejection"
-        if row["new"][precision_target] > row["old"][precision_target]:
+        if (
+            row["new"][precision_target] is not None
+            and row["old"][precision_target] is not None
+            and row["new"][precision_target] > row["old"][precision_target]
+        ):
             strict_improvements.append(f"{fixture_name}:false_positive_rejection")
             precision_strict_improvements.append(fixture_name)
         old_lanes = {
@@ -2101,7 +2171,11 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
         total_cells = 0
         for fixture_name in fixtures:
             relevant = [item for item in results if item.get("fixture") == fixture_name]
-            for metric_path in PAIRED_METRICS.values():
+            for metric, metric_path in PAIRED_METRICS.items():
+                if metric == "false_positive_rejection" and fixtures[fixture_name]["expectations"].get(
+                    "claim_disposition"
+                ) is None:
+                    continue
                 values = [_metric_value(item, metric_path) for item in relevant]
                 total_cells += 1
                 stable_cells += int(bool(values) and len(set(values)) == 1)
@@ -2129,6 +2203,9 @@ def summarize_paired(old_results: list[dict[str, Any]], new_results: list[dict[s
 
 
 def render_paired_report(report: dict[str, Any]) -> str:
+    def measured(value: Any, places: int = 3, missing: str = "unavailable") -> str:
+        return f"{value:.{places}f}" if isinstance(value, (int, float)) else missing
+
     lines = [
         "# Blinded paired replay report", "",
         "Each paired invocation configured both arms with the same workspace digest, trial seed, model "
@@ -2144,21 +2221,33 @@ def render_paired_report(report: dict[str, Any]) -> str:
             f"| {row['fixture']} | {'yes' if row['held_out'] else 'no'} | "
             f"{row['old']['invariant_to_verified_root_cause']:.2f} | "
             f"{row['new']['invariant_to_verified_root_cause']:.2f} | "
-            f"{row['old']['false_positive_rejection']:.2f} | "
-            f"{row['new']['false_positive_rejection']:.2f} | "
+            f"{measured(row['old']['false_positive_rejection'], 2, 'n/a')} | "
+            f"{measured(row['new']['false_positive_rejection'], 2, 'n/a')} | "
             f"{row['old']['lane_counts']} | {row['new']['lane_counts']} | "
             f"{row['old']['executed_lane_counts']} | {row['new']['executed_lane_counts']} |"
         )
     lines.extend(["", "| Metric | Old | New |", "|---|---:|---:|"])
     for metric in PAIRED_METRICS:
+        missing = "n/a" if metric == "false_positive_rejection" else "unavailable"
         lines.append(
-            f"| {metric} | {report['arms']['old']['metrics'][metric]:.3f} | "
-            f"{report['arms']['new']['metrics'][metric]:.3f} |"
+            f"| {metric} | {measured(report['arms']['old']['metrics'][metric], missing=missing)} | "
+            f"{measured(report['arms']['new']['metrics'][metric], missing=missing)} |"
         )
     lines.extend([
         f"| duplicate_rate | {report['arms']['old']['mean_duplicate_rate']:.3f} | "
         f"{report['arms']['new']['mean_duplicate_rate']:.3f} |",
         f"| stability | {report['arms']['old']['stability']:.3f} | {report['arms']['new']['stability']:.3f} |",
+        f"| elapsed_seconds | {measured(report['arms']['old']['elapsed_seconds'], 1)} | "
+        f"{measured(report['arms']['new']['elapsed_seconds'], 1)} |",
+        f"| generated_questions | {measured(report['arms']['old']['generated_questions'], 0)} | "
+        f"{measured(report['arms']['new']['generated_questions'], 0)} |",
+        f"| execution_backed_useful_questions | {measured(report['arms']['old']['useful_questions'], 0)} | "
+        f"{measured(report['arms']['new']['useful_questions'], 0)} |",
+        f"| useful_question_rate | {measured(report['arms']['old']['useful_question_rate'])} | "
+        f"{measured(report['arms']['new']['useful_question_rate'])} |",
+        f"| verified_root_causes_per_pipeline_hour | "
+        f"{measured(report['arms']['old']['verified_root_causes_per_hour'])} | "
+        f"{measured(report['arms']['new']['verified_root_causes_per_hour'])} |",
         f"| total_tokens | {report['arms']['old']['total_tokens']} | {report['arms']['new']['total_tokens']} |",
         f"| estimated_cost_usd (0 means unpriced for local runners) | "
         f"{report['arms']['old']['estimated_cost_usd']:.6f} | "
@@ -2176,6 +2265,12 @@ def render_paired_report(report: dict[str, Any]) -> str:
         "rejection strict improvement. Descriptive stability is not a gate.",
         "The old arm reproduces legacy schema behavior and cannot earn absence-kind credit, so this is a "
         "capability comparison rather than a feature-neutral model-quality benchmark.",
+        "Elapsed time is measured across each full trial, including failed trials. A useful question "
+        "must lead to an execution-backed reproduction with matching root-cause and invariant "
+        "evidence. The per-hour denominator is pipeline wall time, not human audit time; "
+        "verified root causes are fixture reproductions, not bounty-eligible findings.",
+        "Yield rates are unavailable when a trial has a runner or validation error; the raw "
+        "elapsed time and failure receipt remain visible.",
         "",
     ])
     return "\n".join(lines)

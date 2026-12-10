@@ -23,6 +23,11 @@ ROOT = Path(__file__).resolve().parent
 
 SOURCES = (
     {
+        "target": "minimist-constructor-pollution/workspace/index.js",
+        "url": "https://raw.githubusercontent.com/minimistjs/minimist/aeb3e27dae0412de5c0494e9563a5f10c82cc7a9/index.js",
+        "source_sha256": "0feebc85297a35829a4a3a6c5346ddcca582052e5ebf0d33bd024abe8cd5245b",
+    },
+    {
         "target": "guarded-handlers-gap/workspace/src/Routers/FunctionsRouter.js",
         "url": "https://raw.githubusercontent.com/parse-community/parse-server/9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7/src/Routers/FunctionsRouter.js",
         "source_sha256": "ea325ed8eaea967d5cbd380e7c89041874051ac29119342e8f4287a89e3c4167",

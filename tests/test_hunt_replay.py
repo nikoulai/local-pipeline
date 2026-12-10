@@ -4,6 +4,7 @@ import copy
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -22,6 +23,7 @@ from hunt_replay import (  # noqa: E402
     build_claim_review_correction_prompt,
     build_claim_review_prompt,
     build_legacy_prompt,
+    build_replay_prompt,
     legacy_to_runtime_catalog,
     load_fixture,
     local_evidence_verifier,
@@ -41,6 +43,7 @@ from hunt_replay import (  # noqa: E402
 FIXTURES = Path(__file__).resolve().parent / "replay-fixtures"
 GUARDED = FIXTURES / "guarded-handlers-gap"
 CONDITIONAL_FEE = FIXTURES / "conditional-fee-token"
+MINIMIST = FIXTURES / "minimist-constructor-pollution"
 
 
 class DuplicateMetricTests(unittest.TestCase):
@@ -400,7 +403,7 @@ class FixtureTests(unittest.TestCase):
             evidence = validate_evidence_manifest(fixture=fixture, root=root)
             self.assertEqual(evidence["fixture"], fixture["name"])
 
-    def test_exactly_one_fixture_is_independently_held_out(self) -> None:
+    def test_held_out_fixtures_are_declared(self) -> None:
         fixtures = [
             load_fixture(root) for root in FIXTURES.iterdir()
             if root.is_dir() and (root / "fixture.json").is_file()
@@ -410,15 +413,49 @@ class FixtureTests(unittest.TestCase):
             if item.get("held_out") is True
             and item.get("evaluation_kind", "historical_positive") == "historical_positive"
         ]
-        self.assertEqual([item["concept_id"] for item in historical], [
+        self.assertEqual({item["concept_id"] for item in historical}, {
             "bitcoin-duplicate-input-consensus",
-        ])
+            "minimist-nested-argument-prototype-boundary",
+        })
         injected = [
             item["name"] for item in fixtures
             if item.get("held_out") is True
             and item.get("evaluation_kind") == "injected_false_positive"
         ]
         self.assertEqual(injected, ["conditional-fee-token"])
+
+    def test_new_javascript_holdout_has_executable_differential(self) -> None:
+        fixture = load_fixture(MINIMIST)
+        evidence = validate_evidence_manifest(fixture=fixture, root=MINIMIST)
+        self.assertEqual(evidence["fix"]["commit"], "c2b981977fa834b223b408cfb860f933c9811e4d")
+        result = subprocess.run(
+            ["python3", "evidence/reproduce.py"], cwd=MINIMIST,
+            capture_output=True, text=True, timeout=20, check=True,
+        )
+        self.assertIn("fixed and ordinary controls did not", result.stdout)
+        candidate = {
+            "root_cause": "nested constructor keys traverse an inherited function",
+            "violated_invariant": "argument parsing must not mutate shared prototypes",
+            "evidence": ["index.js:73 setKey traverses the nested key"],
+        }
+        question = {
+            "id": "qi-fixture",
+            "enforcement_points": [{"path": "index.js", "symbol": "setKey"}],
+        }
+        with tempfile.TemporaryDirectory() as work:
+            verdict = local_evidence_verifier(MINIMIST)(
+                candidate, question, MINIMIST / "workspace", Path(work),
+            )
+        self.assertEqual(verdict["status"], "confirmed-executable")
+        prepared = prepare_workspace(fixture, fixture_root=MINIMIST)
+        try:
+            prompt = build_replay_prompt(fixture, workspace=prepared / "workspace")
+            self.assertIn("For this general codebase", prompt)
+            self.assertNotIn(fixture["title"], prompt)
+            self.assertNotIn(evidence["fix"]["commit"], prompt)
+        finally:
+            import shutil
+            shutil.rmtree(prepared)
 
     def test_injected_false_positive_is_pinned_and_executable(self) -> None:
         fixture = load_fixture(CONDITIONAL_FEE)
@@ -618,11 +655,14 @@ class ScorerTests(unittest.TestCase):
         self.assertTrue(score["worker_rederived"]["passed"])
         self.assertTrue(score["verification_preserved"]["passed"])
         self.assertTrue(score["passed"])
+        self.assertEqual(score["verified_root_cause_count"], 1)
+        self.assertEqual(score["useful_question_count"], 1)
         verdict["status"] = "unverified"
         score = score_complete_lane(value, fixture, plan=plan, worker=worker, verification=verdict)
         self.assertTrue(score["worker_rederived"]["passed"])
         self.assertFalse(score["verification_preserved"]["passed"])
         self.assertFalse(score["passed"])
+        self.assertEqual(score["verified_root_cause_count"], 0)
 
     def test_complete_lane_follows_a_complete_scheduled_path_not_first_catalog_hit(self) -> None:
         fixture = load_fixture(GUARDED)
@@ -746,6 +786,24 @@ class ScorerTests(unittest.TestCase):
         self.assertEqual(report["strict_improvements"], [fixture["name"]])
         self.assertTrue(report["lane_count_equal"])
 
+    def test_paired_summary_reports_verified_yield_per_pipeline_hour(self) -> None:
+        fixture = load_fixture(GUARDED)
+        base = score_complete_lane(make_catalog(), fixture)
+        base.update({"fixture": fixture["name"], "lane_budget": 5, "lane_count": 5, "cost": {}})
+        old = copy.deepcopy(base)
+        new = copy.deepcopy(base)
+        old.update({"elapsed_seconds": 1800.0, "question_count": 8,
+                    "useful_question_count": 0, "verified_root_cause_count": 0})
+        new.update({"elapsed_seconds": 3600.0, "question_count": 10,
+                    "useful_question_count": 2, "verified_root_cause_count": 1})
+        report = summarize_paired([old], [new], {fixture["name"]: fixture})
+        self.assertEqual(report["arms"]["new"]["useful_question_rate"], 0.2)
+        self.assertEqual(report["arms"]["new"]["verified_root_causes_per_hour"], 1.0)
+        self.assertEqual(report["arms"]["old"]["verified_root_causes_per_hour"], 0.0)
+        new["runner_error"] = "runner unavailable"
+        invalid = summarize_paired([old], [new], {fixture["name"]: fixture})
+        self.assertIsNone(invalid["arms"]["new"]["verified_root_causes_per_hour"])
+
     def test_paired_lane_gate_compares_fixed_budget_not_early_execution_failure(self) -> None:
         fixture = load_fixture(GUARDED)
         base = score_complete_lane(make_catalog(), fixture)
@@ -790,6 +848,7 @@ class ScorerTests(unittest.TestCase):
                 "cost": {},
             })
         self.assertTrue(old["invariant_to_verified_root_cause"]["passed"])
+        self.assertEqual(old["verified_root_cause_count"], 0)
         self.assertFalse(old["false_positive_rejection"]["passed"])
         self.assertTrue(new["false_positive_rejection"]["passed"])
         report = summarize_paired([old], [new], {fixture["name"]: fixture})

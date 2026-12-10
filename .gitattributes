@@ -1,0 +1,3 @@
+# Preserve upstream replay sources byte for byte, including original whitespace.
+tests/replay-fixtures/minimist-constructor-pollution/workspace/index.js whitespace=-blank-at-eol,-blank-at-eof
+tests/replay-fixtures/minimist-constructor-pollution/evidence/fixed-index.js whitespace=-blank-at-eol,-blank-at-eof

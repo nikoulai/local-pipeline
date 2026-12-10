@@ -49,7 +49,7 @@ meta architect: survival invariants + protocol-breaking meta questions only
           v
 fresh independent semantic critic (omissions, overlap, generic/unanswerable questions)
           |
-          +--> at most three bounded architect corrections, each freshly re-reviewed
+          +--> at most six bounded architect corrections, each freshly re-reviewed
           |
           v
 question decomposer: typed assumptions + bounded catalog questions
@@ -84,7 +84,7 @@ Generation has three isolated model seams, configured independently:
   rejects generic questions, local-not-survival questions, semantic duplicates,
   unanswerable questions, mechanism-as-invariant text, omitted survival invariants, and
   uncovered critical surfaces. `pass` requires empty issue and omission lists. A rejected
-  architect document receives at most three bounded source-grounded corrections, each in a
+  architect document receives at most six bounded source-grounded corrections, each in a
   fresh architect call followed by a fresh critic call; persistent rejection fails closed.
 
 `question_program.py::QuestionProgram` owns this phase sequence plus selection coverage

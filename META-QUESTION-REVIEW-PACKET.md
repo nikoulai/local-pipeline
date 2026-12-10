@@ -64,7 +64,7 @@ modified; protocol code under `tests/replay-fixtures/` is pinned or injected eva
    component map, and threat model.
 2. A strong architect emits only 1–5 survival invariants and source-answerable meta questions.
 3. A fresh critic rejects omissions, overlap, generic/local framing, unanswerable premises,
-   mechanism-as-invariant wording, and uncovered critical boundaries. At most three bounded
+   mechanism-as-invariant wording, and uncovered critical boundaries. At most six bounded
    architect corrections are each freshly re-reviewed; persistent rejection fails closed.
 4. A cheaper decomposer expands only the accepted immutable meta document into typed input,
    caller, ordering, configuration, encoding, exceptional-value, and environment assumptions.
@@ -117,7 +117,7 @@ saved prompts and fails on leakage.
 | Requirement | Controller evidence | Deterministic proof |
 |---|---|---|
 | Only 1–5 protocol-fatal, source-answerable invariants | `question_architect_prompt` plus `validate_meta_document` | architect field/count and architect/decomposer immutability tests in `tests/test_hunt_questions.py` |
-| Fresh omission/overlap/generic/unanswerable critic | isolated critic phase and bounded architect revisions in `QuestionProgram.generate` | three-phase, fresh revision, and fail-closed three-revision tests |
+| Fresh omission/overlap/generic/unanswerable critic | isolated critic phase and bounded architect revisions in `QuestionProgram.generate` | fresh revision and fail-closed six-revision tests |
 | Keep claim eligibility out of source-invariant review | explicit critic-stage boundary; downstream `ClaimProgram` gates remain mandatory | `test_critic_keeps_claim_eligibility_out_of_meta_invariants` |
 | Enumerate input, caller, ordering, configuration, encoding, exceptional-value, and environment assumptions | immutable accepted meta document passed to `question_decomposer_prompt` | exact assumption schema and one-assumption-per-question validation tests |
 | Source/symbol, duplicate, DAG, critical-surface, trust-boundary, and absence coverage | `validate_question_catalog` and `build_coverage_matrix` | nonexistent symbol, semantic duplicate, cycle, uncovered surface, and missing-absence tests |
