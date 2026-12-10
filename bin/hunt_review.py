@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import re
 import stat
-from typing import Any
+from typing import Any, Iterator
 
 
 MAX_BYTES = 4 * 1024 * 1024
@@ -258,16 +258,8 @@ def replay_usage(root: Path) -> dict[str, Any]:
         if not isinstance(summary, dict) or not isinstance(summary.get("metrics"), dict):
             raise ValueError(f"paired replay report is missing the {arm} arm or its metrics")
         phases: dict[str, dict[str, int]] = defaultdict(lambda: {"tokens": 0, "receipts": 0})
-        for fixture in sorted(fixtures):
-            fixture_dir = _artifact(root, Path(arm, fixture, "run"))
-            for trial_dir in sorted(fixture_dir.parent.glob("run-*")):
-                match = re.fullmatch(r"run-([0-9]+)", trial_dir.name)
-                if match is None:
-                    continue
-                trial = int(match[1])
-                if not 1 <= trial <= trials or trial_dir.name != f"run-{trial:02d}":
-                    continue
-                _read_trial_usage(root, trial_dir / "usage", phases)
+        for _, _, trial_dir in _replay_trial_dirs(root, arm, fixtures, trials):
+            _read_trial_usage(root, trial_dir / "usage", phases)
         total = sum(phase["tokens"] for phase in phases.values()) if phases else None
         arms[arm] = {
             "reported_total_tokens": summary.get("total_tokens"),
@@ -285,6 +277,20 @@ def replay_usage(root: Path) -> dict[str, Any]:
     }
 
 
+def _replay_trial_dirs(
+    root: Path, arm: str, fixtures: dict[str, Any], trials: int,
+) -> Iterator[tuple[str, int, Path]]:
+    for fixture in sorted(fixtures):
+        fixture_dir = _artifact(root, Path(arm, fixture, "run")).parent
+        for trial_dir in sorted(fixture_dir.glob("run-*")):
+            match = re.fullmatch(r"run-([0-9]+)", trial_dir.name)
+            if match is None:
+                continue
+            trial = int(match[1])
+            if 1 <= trial <= trials and trial_dir.name == f"run-{trial:02d}":
+                yield fixture, trial, trial_dir
+
+
 def _read_trial_usage(root: Path, usage_dir: Path, phases: dict[str, dict[str, int]]) -> None:
     _artifact(root, usage_dir.relative_to(root) / "usage.json")
     for path in sorted(usage_dir.rglob("usage.json")):
@@ -300,6 +306,126 @@ def _read_trial_usage(root: Path, usage_dir: Path, phases: dict[str, dict[str, i
         phases[phase]["receipts"] += 1
 
 
+def _replay_trial_metadata(
+    root: Path, arm: str, report: dict[str, Any],
+) -> dict[tuple[str, int], dict[str, Any]]:
+    trials = {}
+    for fixture, trial, directory in _replay_trial_dirs(
+        root, arm, report["input_digests"], report["runs_per_fixture"],
+    ):
+        label = f"{fixture}/{directory.name}"
+        score_files = []
+        for name in ("score.json", "error.json"):
+            path = _artifact(root, (directory / name).relative_to(root))
+            if path.exists() or path.is_symlink():
+                score_files.append(path)
+        if len(score_files) != 1:
+            raise ValueError(f"{label} needs exactly one saved score or error receipt")
+        score_path = score_files[0]
+        score = _read_json(score_path)
+        if (
+            score.get("fixture") != fixture or score.get("implementation") != arm
+            or score.get("trial_seed") != report["trial_seeds"][trial - 1]
+        ):
+            raise ValueError(f"{label} score does not match the paired report")
+        lane_budget = score.get("lane_budget")
+        if type(lane_budget) is not int or lane_budget not in report["arms"][arm]["lane_budgets"]:
+            raise ValueError(f"{label} has an unverifiable lane budget")
+        folder = "model-attempts" if score_path.name == "score.json" else "model-failure"
+        receipt_path = (directory / folder / "phase-receipt.json").relative_to(root)
+        receipt_dir = _artifact(root, receipt_path).parent
+        routes = set()
+        for path in receipt_dir.rglob("phase-receipt.json"):
+            receipt = _read_json(_artifact(root, path.relative_to(root)))
+            fields = ("phase", "role", "runner", "provider", "model")
+            if receipt.get("schema_version") != 1 or any(not _nonempty(receipt.get(key)) for key in fields):
+                raise ValueError(f"{path.relative_to(root)} has an incomplete model route")
+            routes.add(tuple(receipt[key] for key in fields))
+        if not routes:
+            raise ValueError(f"{label} has no saved model routes")
+        trials[fixture, trial] = {"lane_budget": lane_budget, "routes": routes}
+    expected = len(report["input_digests"]) * report["runs_per_fixture"]
+    if len(trials) != expected:
+        raise ValueError(f"expected {expected} saved trials for the {arm} arm, found {len(trials)}")
+    return trials
+
+
+def _token_comparison(baseline: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    totals = [arm["reported_total_tokens"] for arm in (baseline, current)]
+    if any(
+        type(total) is not int or total < 0 or total != arm["tokens_from_saved_receipts"]
+        for total, arm in zip(totals, (baseline, current))
+    ):
+        return {
+            "status": "unavailable",
+            "reason": "saved token receipts do not reconcile with both reported totals",
+        }
+    phases = {}
+    for phase in sorted(baseline["phases"].keys() | current["phases"].keys()):
+        before = baseline["phases"].get(phase, {}).get("tokens", 0)
+        after = current["phases"].get(phase, {}).get("tokens", 0)
+        phases[phase] = {"baseline": before, "current": after, "change": after - before}
+    return {
+        "status": "reconciled", "baseline": totals[0], "current": totals[1],
+        "change": totals[1] - totals[0], "phases": phases,
+    }
+
+
+def compare_replays(baseline_dir: Path, current_dir: Path, arm: str) -> dict[str, Any]:
+    baseline, current = replay_usage(baseline_dir), replay_usage(current_dir)
+    issues = []
+    for label, report in (("baseline", baseline), ("current", current)):
+        if any(
+            not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+            for digest in report["input_digests"].values()
+        ):
+            issues.append(f"{label} has invalid fixture digests")
+        seeds = report["trial_seeds"]
+        if (
+            not isinstance(seeds, list) or len(seeds) != report["runs_per_fixture"]
+            or any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds)
+        ):
+            issues.append(f"{label} is missing distinct trial seeds for its trials")
+        lanes = report["arms"][arm]["lane_budgets"]
+        if not isinstance(lanes, list) or not lanes or any(type(lane) is not int or lane < 0 for lane in lanes):
+            issues.append(f"{label} is missing lane budgets for the {arm} arm")
+    for field in ("input_digests", "runs_per_fixture", "trial_seeds"):
+        if baseline[field] != current[field]:
+            issues.append(f"{field} differs between reports")
+    baseline_arm, current_arm = baseline["arms"][arm], current["arms"][arm]
+    if baseline_arm["lane_budgets"] != current_arm["lane_budgets"]:
+        issues.append(f"lane budgets differ for the {arm} arm")
+    if not issues:
+        trial_data = []
+        for label, directory, report in (("baseline", baseline_dir, baseline), ("current", current_dir, current)):
+            try:
+                trial_data.append(_replay_trial_metadata(directory, arm, report))
+            except (OSError, ValueError) as exc:
+                issues.append(f"{label}: {exc}")
+        if len(trial_data) == 2:
+            for (fixture, trial), previous in trial_data[0].items():
+                if previous != trial_data[1][fixture, trial]:
+                    issues.append(f"{fixture}/run-{trial:02d} has different model routes or lane budget")
+
+    result: dict[str, Any] = {
+        "schema_version": 1, "arm": arm, "comparable": not issues, "issues": issues,
+    }
+    if issues:
+        return result
+    before = baseline_arm["metrics"].get("false_positive_rejection")
+    after = current_arm["metrics"].get("false_positive_rejection")
+    if all(type(rate) in (int, float) and 0 <= rate <= 1 for rate in (before, after)):
+        result["reported_false_positive_rejection"] = {
+            "baseline": before,
+            "current": after,
+            "change_percentage_points": round(100 * (after - before), 8),
+        }
+    else:
+        result["reported_false_positive_rejection"] = None
+    result["tokens"] = _token_comparison(baseline_arm, current_arm)
+    return result
+
+
 def _run_command(args: argparse.Namespace) -> None:
     try:
         if args.review_command == "closeouts":
@@ -312,8 +438,12 @@ def _run_command(args: argparse.Namespace) -> None:
             if run.parent != args.runs_dir.resolve() or run.name != args.run:
                 raise ValueError("use a run directory name from the configured runs directory")
             result = review_preflight(run, args.record)
-        else:
+        elif args.review_command == "replay-usage":
             result = replay_usage(args.replay_dir.resolve(strict=True))
+        else:
+            result = compare_replays(
+                args.baseline.resolve(strict=True), args.current.resolve(strict=True), args.arm,
+            )
     except (OSError, ValueError) as exc:
         raise SystemExit(f"error: {exc}") from exc
     print(json.dumps(result, indent=2, sort_keys=True))
@@ -332,4 +462,13 @@ def register_review_commands(subparsers: Any, *, runs_dir: Path) -> None:
     preflight.add_argument("--record", type=Path, help="validate an edited preflight JSON file")
     replay = commands.add_parser("replay-usage", help="summarize token receipts from a saved paired report")
     replay.add_argument("replay_dir", type=Path, help="directory containing paired-report.json")
+    compare = commands.add_parser(
+        "replay-compare", help="compare two saved reports with matching trial inputs",
+    )
+    compare.add_argument("baseline", type=Path, help="baseline directory containing paired-report.json")
+    compare.add_argument("current", type=Path, help="current directory containing paired-report.json")
+    compare.add_argument(
+        "--arm", choices=("old", "new"), default="new",
+        help="same report arm to compare (default: new)",
+    )
     review.set_defaults(runs_dir=runs_dir, func=_run_command)

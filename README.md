@@ -203,6 +203,7 @@ names under `$WEB3_HUNTER_ROOT/runs`. On the server, use `huntctl` in place of
 ./local-hunt review preflight "$run" --record "reviews/$run.json"
 ./local-hunt review closeouts --records-dir reviews
 ./local-hunt review replay-usage path/to/saved/replay
+./local-hunt review replay-compare path/to/baseline path/to/current
 ```
 
 - Closeouts show the last coverage event for each cell, its line in the ledger,
@@ -229,9 +230,13 @@ names under `$WEB3_HUNTER_ROOT/runs`. On the server, use `huntctl` in place of
 - Replay usage reads the saved `paired-report.json` and the token counters from
   its named trials. Missing receipt totals appear as `null`. Compare the saved
   receipt total with the reported total before drawing conclusions about cost.
-  For a flow map comparison, hold fixture digests, seeds, model routes, and lane
-  budgets fixed across results. Review false-positive rejection alongside token
-  use. The command reads completed artifacts locally.
+- Replay comparison uses the `new` arm of both reports by default. Use
+  `--arm old` to compare the `old` arm across reports. It requires matching
+  fixture digests, trial seeds, lane budgets, and model routes recorded for
+  each trial. Missing or mismatched comparison inputs produce an `issues`
+  list and exit status 2. A comparable result shows the change in the reported
+  false-positive rejection rate and the change in total and per-phase tokens
+  when the receipts reconcile. The commands read completed artifacts locally.
 
 ## Evidence-led one-asset workflow
 
