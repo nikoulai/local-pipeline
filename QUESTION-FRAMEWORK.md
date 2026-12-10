@@ -44,7 +44,12 @@ discovery threat model + component map + specifications
 technology classification
           |
           v
+question blueprint (deterministic, no model): source fingerprint -> expert domains
+    -> typed obligations (expert routes, tier, outcome, absence probe, history links)
+          |
+          v
 meta architect: survival invariants + protocol-breaking meta questions only
+    + one blueprint disposition per obligation (covered / not_applicable / tier-2 deferred)
           |
           v
 fresh independent semantic critic (omissions, overlap, generic/unanswerable questions)
@@ -136,6 +141,53 @@ IDs/questions/assumptions, invalid parent graphs, uncited history, and catalogs 
 or byte limits. Role order is preserved during duplicate detection; paraphrase-level semantic
 deduplication belongs to the independent critic rather than a bag-of-words heuristic.
 
+## Question blueprint (per-hunt metaframework)
+
+`bin/question_blueprint.py` decides, per hunt and before any model call, which expert routes
+the question program must account for. Without it, the architect alone chose the relevant
+perspectives, and an omitted domain was caught only if the critic happened to notice.
+
+1. `fingerprint_target` scans the mapped source with comments and string literals blanked.
+   Each of 15 expert domains has identifier-level signals, so `assign_advice`, `ecrecover`,
+   `convertToShares`, `CheckTransaction`, and `req.params` each count only within that
+   domain's own file suffixes. Hits are recorded as `path:line`. Threat-model and
+   component-map prose is a weaker documentary signal and never selects a domain alone.
+2. `compile_blueprint` keeps domains that meet their signal threshold, fire at least one
+   domain-defining anchor signal, and have at least one invariant family whose source
+   precondition is present. Domains are ranked by how many scoped files carry their signals. Balanced keeps up to 3 such
+   domains and deep up to 8; the cross-cutting `core` domain always applies. It then emits
+   typed `ob-*` obligations, capped at 8 for balanced and 24 for deep. Each obligation
+   records:
+   - its tier and outcome class (value creation, unauthorized transfer, control seizure,
+     invalid-state acceptance, or state disagreement);
+   - the survival property it protects;
+   - the questions a domain expert always asks, plus the missing-enforcement probe;
+   - signal evidence and linked history items.
+
+   Excluded domains, families with no precondition in source, and budget overflow are all
+   recorded. When no specialized domain applies, the `core` survival routes become tier 1.
+3. The architect sees only the fingerprinted lenses and must return `blueprint_coverage`
+   with exactly one disposition per obligation:
+   - `covered` names the covering meta questions;
+   - `not_applicable` needs 1–4 resolving `path`/`symbol` points, including a file where
+     the family signal fired;
+   - `deferred` is allowed for tier 2 only.
+
+   One survival invariant normally covers several routes. The blueprint is a floor, not a
+   ceiling.
+4. The critic may raise `blueprint_gap`. That code maps to a deterministic revision
+   directive inside the same bounded revision loop.
+5. The decomposer receives the expert questions as seeds and must return `obligation_links`
+   that bind every covered tier-1 obligation to at least one catalog question serving a
+   covering meta question.
+
+`blueprint_coverage` and `obligation_links` are split off before validation, so the meta
+document and the schema-v2 catalog keep their exact fields and existing checkpoints remain
+valid. `HUNT_QUESTION_BLUEPRINT=0` restores the unconstrained architect.
+`python3 bin/question_blueprint.py --repo <checkout> --include <paths...>` previews a scope.
+To add an ecosystem, add one `ExpertDomain` to `EXPERT_DOMAINS`. Its lens must already
+exist in `TECHNOLOGY_LENSES`, and the registry is checked at import time.
+
 ## Technology lenses
 
 The initial registry covers:
@@ -212,6 +264,10 @@ can override these controller checks.
 
 - `artifacts/question-history.json`: structured public-history intake;
 - `artifacts/question-catalog.json`: accepted schema-v2 catalog for automation;
+- `artifacts/question-framework/fingerprint.json`, `blueprint.json`, and
+  `blueprint-coverage.json`: deterministic signal hits, compiled obligations, and their
+  architect dispositions plus decomposer links;
+- `audit-output/QUESTION_BLUEPRINT.md`: human-readable blueprint and dispositions;
 - `artifacts/question-framework/meta.json`: immutable architect output;
 - `artifacts/question-framework/critique.json`: independent semantic verdict;
 - `artifacts/question-framework/coverage-matrix.json`: deterministic catalog coverage;
@@ -254,6 +310,14 @@ Live catalog-only usage (writes only under the chosen output root; exit 1 when u
 
 ```sh
 python3 bin/hunt_replay.py --runs 3 --output replay-output tests/replay-fixtures/*
+```
+
+To measure the question blueprint in isolation, compare the unconstrained three-role program
+with the blueprint-constrained one. The report keeps `old`/`new` keys for baseline/candidate
+and records the actual arms in `arm_implementations`:
+
+```sh
+python3 bin/hunt_replay.py --baseline new --candidate blueprint --runs 3 tests/replay-fixtures/*
 ```
 
 `run_replay(..., full_lane=True, verification_runner=...)` extends the same run through the

@@ -14,16 +14,40 @@ Use the reviewed manifest, `THREAT_MODEL.md`, `COMPONENTS.md`, exact mapped sour
 and the typed history-status artifact. Do not use a fix, advisory, benchmark label,
 or expected answer as model-visible input.
 
+## Per-hunt question blueprint (before any model call)
+
+The controller first compiles a deterministic blueprint (`bin/question_blueprint.py`). It
+fingerprints the mapped source, with comments and string literals blanked, against a
+registry of expert domains: EVM access control, token accounting, vaults, lending,
+AMM/oracle, cross-chain messaging, signatures, ZK circuits, cryptographic primitives,
+consensus, service authorization, native parsing, wallets, governance, and staking. A
+cross-cutting survival core always applies.
+
+The result is a short list of typed `ob-*` obligations. Each one names an expert route with
+its tier, outcome class, survival property, expert questions, absence probe, and `path:line`
+signal evidence. Treat obligations as a required floor of routes, never as evidence. Preview
+one with `python3 bin/question_blueprint.py --repo <checkout> --include <paths...>`.
+
 ## Isolated roles
 
 1. The strong architect emits only 1–5 protocol-fatal survival invariants and
    source-answerable meta questions. Trace state, value, authority, validity, and
-   agreement flows and cite exact mapped paths and symbols.
+   agreement flows and cite exact mapped paths and symbols. Under a blueprint it also
+   returns `blueprint_coverage`, with one disposition per obligation:
+   - `covered` by the meta question whose invariant the route breaks;
+   - `not_applicable` with 1–4 resolving source points, including a signal file;
+   - `deferred`, for tier 2 only.
+
+   One invariant normally covers several routes. Project-specific invariants beyond the
+   blueprint remain welcome.
 2. A fresh-context critic searches for omitted, overlapping, generic, or
-   source-unanswerable invariants. Model agreement is not validation.
+   source-unanswerable invariants, and raises `blueprint_gap` for a weak obligation
+   disposition. Model agreement is not validation.
 3. Only after acceptance, the cheaper decomposer turns each assumption into
    absence, bypass, and history-variant questions while preserving strict
-   independent versus history-informed provenance.
+   independent versus history-informed provenance. It instantiates the blueprint's
+   expert questions as seeds and returns `obligation_links`, which bind every covered
+   tier-1 obligation to a catalog question serving its covering meta question.
 
 ## Controller-owned gates
 
@@ -34,8 +58,12 @@ meta questions, or uncovered critical components/trust boundaries without a
 structured deferral. It keeps audit breadth and lane count fixed and bases adaptive
 follow-ups on normalized mechanism IDs and evidence receipts, not worker prose.
 
-Persist the catalog, meta document, critique, coverage matrix, `QUESTION_LOG`, and
-resolved runner/model/provider usage. A selected question needs an evidence receipt;
+It also rejects a missing or duplicated blueprint disposition, a deferred tier-1
+obligation, and a covered tier-1 obligation with no linked question.
+
+Persist the catalog, meta document, critique, coverage matrix, blueprint and
+fingerprint, blueprint coverage, `QUESTION_BLUEPRINT.md`, `QUESTION_LOG`, and resolved
+runner/model/provider usage. A selected question needs an evidence receipt;
 a non-selected required cell needs a typed deferral.
 
 Every completed worker pass must persist its typed receipt, not only a completion

@@ -29,6 +29,16 @@ from hunt_questions import (
     validate_question_catalog,
     validate_question_deferrals,
 )
+from question_blueprint import (
+    architect_blueprint_section,
+    coverage_record,
+    critic_blueprint_section,
+    decomposer_blueprint_section,
+    revision_blueprint_section,
+    validate_blueprint,
+    validate_blueprint_coverage,
+    validate_obligation_links,
+)
 
 
 PhaseRunner = Callable[[str, str], Any]
@@ -41,6 +51,7 @@ class GenerationResult:
     catalog: dict[str, Any]
     critique: dict[str, Any]
     prompts: dict[str, str]
+    blueprint_coverage: dict[str, Any] | None = None
 
     @property
     def accepted(self) -> bool:
@@ -257,7 +268,8 @@ class QuestionProgram:
     def __init__(self, *, mode: str, include_paths: set[str],
                  mapped_surfaces: list[dict[str, Any]],
                  path_exists: Callable[[str], bool] | None = None,
-                 symbol_exists: Callable[[str, str], bool] | None = None) -> None:
+                 symbol_exists: Callable[[str, str], bool] | None = None,
+                 blueprint: dict[str, Any] | None = None) -> None:
         if mode not in QUESTION_PROFILES:
             raise ValueError(f"unsupported question profile: {mode}")
         if not include_paths:
@@ -267,6 +279,12 @@ class QuestionProgram:
         self.mapped_surfaces = json.loads(json.dumps(mapped_surfaces))
         self.path_exists = path_exists
         self.symbol_exists = symbol_exists
+        # The per-hunt question blueprint (question_blueprint.py) is optional so replay
+        # and legacy callers keep their exact prompts. When present it is immutable input.
+        self.blueprint = (
+            None if blueprint is None
+            else validate_blueprint(json.loads(json.dumps(blueprint)), mode=mode)
+        )
 
     @staticmethod
     def parse_phase_output(raw: Any, *, phase: str) -> dict[str, Any]:
@@ -314,28 +332,69 @@ class QuestionProgram:
             f"correction{'s' if max_corrections != 1 else ''}: {last_error}"
         ) from last_error
 
+    def _validate_architect(self, value: dict[str, Any],
+                            coverage_holder: dict[str, Any]) -> dict[str, Any]:
+        """Validate a meta document and, under a blueprint, its obligation dispositions.
+
+        ``blueprint_coverage`` is split off before meta validation so the immutable meta
+        document and the downstream schema-v2 catalog keep their exact field sets.
+        """
+        if self.blueprint is None:
+            return validate_meta_document(
+                value, mode=self.mode, include_paths=self.include_paths,
+                path_exists=self.path_exists, symbol_exists=self.symbol_exists,
+            )
+        if not isinstance(value, dict) or "blueprint_coverage" not in value:
+            raise ValueError(
+                "architect output must include blueprint_coverage with one entry per "
+                "blueprint obligation"
+            )
+        meta_value = {key: item for key, item in value.items() if key != "blueprint_coverage"}
+        meta = validate_meta_document(
+            meta_value, mode=self.mode, include_paths=self.include_paths,
+            path_exists=self.path_exists, symbol_exists=self.symbol_exists,
+        )
+        coverage = validate_blueprint_coverage(
+            value["blueprint_coverage"], blueprint=self.blueprint, meta_document=meta,
+            include_paths=self.include_paths, path_exists=self.path_exists,
+            symbol_exists=self.symbol_exists,
+        )
+        coverage_holder["coverage"] = coverage
+        return meta
+
     def generate(self, *, manifest: dict[str, Any], workspace: str,
                  adapter_context: str, run_phase: PhaseRunner) -> GenerationResult:
         prompts: dict[str, str] = {}
+        blueprint = self.blueprint
+        coverage_holder: dict[str, Any] = {}
         prompts["architect"] = question_architect_prompt(
             manifest=manifest, mode=self.mode, workspace=workspace,
             adapter_context=adapter_context,
+            blueprint_section=(
+                architect_blueprint_section(blueprint) if blueprint is not None else ""
+            ),
+            lens_ids=list(blueprint["lenses"]) if blueprint is not None else None,
         )
         meta = self._validated_phase(
             phase="architect", prompt=prompts["architect"], run_phase=run_phase,
-            validator=lambda value: validate_meta_document(
-                value, mode=self.mode, include_paths=self.include_paths,
-                path_exists=self.path_exists, symbol_exists=self.symbol_exists,
-            ),
+            validator=lambda value: self._validate_architect(value, coverage_holder),
         )
+
+        def critic_section() -> str:
+            if blueprint is None:
+                return ""
+            return critic_blueprint_section(blueprint, coverage_holder["coverage"])
+
         prompts["critic"] = question_critic_prompt(
             manifest=manifest, workspace=workspace, adapter_context=adapter_context,
             meta_document=meta, mapped_surfaces=self.mapped_surfaces,
+            blueprint_section=critic_section(),
         )
         critique = self._validated_phase(
             phase="critic", prompt=prompts["critic"], run_phase=run_phase,
             validator=lambda value: validate_question_critique(
                 value, meta_document=meta, include_paths=self.include_paths,
+                allow_blueprint_gap=blueprint is not None,
             ),
         )
         revision_phases = (
@@ -352,24 +411,27 @@ class QuestionProgram:
             prompts[architect_phase] = question_architect_revision_prompt(
                 manifest=manifest, mode=self.mode, workspace=workspace,
                 adapter_context=adapter_context, meta_document=meta, critique=critique,
+                blueprint_section=(
+                    revision_blueprint_section(blueprint, coverage_holder["coverage"])
+                    if blueprint is not None else ""
+                ),
             )
             meta = self._validated_phase(
                 phase=architect_phase, prompt=prompts[architect_phase],
                 run_phase=run_phase,
-                validator=lambda value: validate_meta_document(
-                    value, mode=self.mode, include_paths=self.include_paths,
-                    path_exists=self.path_exists, symbol_exists=self.symbol_exists,
-                ),
+                validator=lambda value: self._validate_architect(value, coverage_holder),
             )
             prompts[critic_phase] = question_critic_prompt(
                 manifest=manifest, workspace=workspace, adapter_context=adapter_context,
                 meta_document=meta, mapped_surfaces=self.mapped_surfaces,
+                blueprint_section=critic_section(),
             )
             critique = self._validated_phase(
                 phase=critic_phase, prompt=prompts[critic_phase],
                 run_phase=run_phase,
                 validator=lambda value: validate_question_critique(
                     value, meta_document=meta, include_paths=self.include_paths,
+                    allow_blueprint_gap=blueprint is not None,
                 ),
             )
         if critique["verdict"] == "fail":
@@ -385,16 +447,37 @@ class QuestionProgram:
             manifest=manifest, mode=self.mode, workspace=workspace,
             adapter_context=adapter_context, meta_document=meta,
             mapped_surfaces=self.mapped_surfaces,
+            blueprint_section=(
+                decomposer_blueprint_section(blueprint, coverage_holder["coverage"])
+                if blueprint is not None else ""
+            ),
         )
+        links_holder: dict[str, Any] = {}
+
         def validate_decomposer(value: dict[str, Any]) -> dict[str, Any]:
+            links: Any = None
+            if blueprint is not None:
+                if not isinstance(value, dict) or "obligation_links" not in value:
+                    raise ValueError(
+                        "decomposer fragment must include obligation_links for every "
+                        "covered tier-1 blueprint obligation"
+                    )
+                links = value["obligation_links"]
+                value = {key: item for key, item in value.items() if key != "obligation_links"}
             composed = compose_decomposer_catalog(
                 value, meta_document=meta, mapped_surfaces=self.mapped_surfaces,
             )
-            return validate_question_catalog(
+            catalog = validate_question_catalog(
                 composed, mode=self.mode, include_paths=self.include_paths,
                 path_exists=self.path_exists, symbol_exists=self.symbol_exists,
                 expected_surfaces=self.mapped_surfaces,
             )
+            if blueprint is not None:
+                links_holder["links"] = validate_obligation_links(
+                    links, blueprint=blueprint, coverage=coverage_holder["coverage"],
+                    catalog=catalog,
+                )
+            return catalog
 
         catalog = self._validated_phase(
             phase="decomposer", prompt=prompts["decomposer"], run_phase=run_phase,
@@ -407,7 +490,14 @@ class QuestionProgram:
         ):
             if catalog[field] != meta[field]:
                 raise ValueError(f"decomposer changed architect-owned field: {field}")
-        return GenerationResult(meta, catalog, critique, prompts)
+        record = (
+            coverage_record(
+                blueprint=blueprint, coverage=coverage_holder["coverage"],
+                links=links_holder.get("links"),
+            )
+            if blueprint is not None else None
+        )
+        return GenerationResult(meta, catalog, critique, prompts, record)
     @staticmethod
     def record_event(*, paths: tuple[Path, ...], event: dict[str, Any],
                      catalog: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -943,7 +1033,8 @@ class QuestionProgram:
 
 
 def validate_question_critique(value: Any, *, meta_document: dict[str, Any],
-                               include_paths: set[str]) -> dict[str, Any]:
+                               include_paths: set[str],
+                               allow_blueprint_gap: bool = False) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) != {
         "schema_version", "verdict", "issues", "omitted_invariants"
     } or value.get("schema_version") != 1:
@@ -961,6 +1052,8 @@ def validate_question_critique(value: Any, *, meta_document: dict[str, Any],
         "generic_invariant", "local_not_survival", "overlapping_invariant",
         "unanswerable", "mechanism_invariant", "uncovered_boundary",
     }
+    if allow_blueprint_gap:
+        codes.add("blueprint_gap")
     for index, issue in enumerate(issues):
         if not isinstance(issue, dict) or set(issue) != {"code", "question_id", "reason"}:
             raise ValueError(f"critique issues[{index}] must contain code, question_id, reason")

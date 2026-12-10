@@ -1288,12 +1288,27 @@ class QuestionRoleRoutingTests(unittest.TestCase):
             }
             seen: list[tuple[str, object, tuple[str, ...]]] = []
 
+            def blueprint_obligations() -> list[dict]:
+                blueprint = json.loads(
+                    (artifacts / "question-framework" / "blueprint.json").read_text()
+                )
+                return blueprint["obligations"]
+
             def fake_agent_prompt(**kwargs):
                 report_path = Path(kwargs["report_path"])
                 phase = report_path.parent.name
                 seen.append((phase, kwargs["runner"], tuple(kwargs["skills"])))
                 if phase.startswith("architect"):
-                    payload = meta_document(value)
+                    self.assertIn("blueprint_coverage", kwargs["prompt"])
+                    payload = {
+                        **meta_document(value),
+                        "blueprint_coverage": [{
+                            "obligation_id": item["id"], "status": "covered",
+                            "meta_question_refs": ["mq-001"],
+                            "reason": "The survival invariant is the one this route breaks.",
+                            "source_basis": [],
+                        } for item in blueprint_obligations()],
+                    }
                 elif phase.startswith("critic"):
                     payload = {
                         "schema_version": 1,
@@ -1305,7 +1320,13 @@ class QuestionRoleRoutingTests(unittest.TestCase):
                         "omitted_invariants": [],
                     }
                 else:
-                    payload = value
+                    self.assertIn("obligation_links", kwargs["prompt"])
+                    payload = {
+                        **value,
+                        "obligation_links": [{
+                            "obligation_id": item["id"], "question_ids": ["qi-001"],
+                        } for item in blueprint_obligations() if item["tier"] == 1],
+                    }
                 report_path.parent.mkdir(parents=True, exist_ok=True)
                 report_path.write_text(json.dumps(payload))
                 return {}
@@ -1385,6 +1406,24 @@ class QuestionRoleRoutingTests(unittest.TestCase):
             self.assertEqual(receipt["architect_runner"], "question-architect")
             self.assertEqual(receipt["decomposer_runner"], "question-decomposer")
             self.assertEqual(receipt["critic_runner"], "question-critic")
+            # The deterministic blueprint adds artifacts but no model phase or runner.
+            self.assertTrue(receipt["blueprint"]["enabled"])
+            self.assertTrue(receipt["blueprint"]["generic_fallback"])
+            self.assertEqual(
+                receipt["blueprint"]["dispositions"]["covered"],
+                receipt["blueprint"]["obligation_count"],
+            )
+            coverage = json.loads(
+                (artifacts / "question-framework" / "blueprint-coverage.json").read_text()
+            )
+            self.assertTrue(all(
+                row["question_ids"] == ["qi-001"]
+                for row in coverage["obligations"] if row["tier"] == 1
+            ))
+            self.assertIn(
+                "Disposition: **covered**",
+                (audit_output / "QUESTION_BLUEPRINT.md").read_text(),
+            )
 
 
 class HistoryTests(unittest.TestCase):

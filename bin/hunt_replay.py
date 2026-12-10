@@ -35,6 +35,7 @@ from hunt_questions import (
     render_question_catalog,
     source_symbol_exists,
 )
+from question_blueprint import compile_blueprint, fingerprint_target
 from question_program import QuestionProgram, evidence_has_source_observation
 from claim_program import ClaimProgram
 
@@ -43,6 +44,9 @@ REPLAY_LANE_BUDGET = 5
 BUG_FAMILIES = frozenset(
     {"missing_enforcement", "initialization_assumption", "under_constrained_value"}
 )
+# "blueprint" runs the "new" three-role program under the per-hunt question blueprint.
+IMPLEMENTATIONS = frozenset({"old", "new", "blueprint"})
+NEW_IMPLEMENTATIONS = frozenset({"new", "blueprint"})
 
 Runner = Callable[[str, str, Path], str]
 """Replay phase runner: (phase, prompt, work_dir) -> raw model output text."""
@@ -1501,7 +1505,7 @@ def _run_complete_lane(*, fixture: dict[str, Any], catalog: dict[str, Any],
         json.dumps(verifications, indent=2, sort_keys=True) + "\n"
     )
     claim_document: dict[str, Any] | None = None
-    if implementation == "new" and "claim_disposition" in fixture["expectations"]:
+    if implementation in NEW_IMPLEMENTATIONS and "claim_disposition" in fixture["expectations"]:
         active_candidates = []
         for index, candidate in enumerate(worker["candidates"], start=1):
             question_id = str(candidate.get("question_id", ""))
@@ -1727,8 +1731,8 @@ def run_replay(
         raise ValueError("runs must be >= 1")
     if full_lane and verification_runner is None:
         raise ValueError("full_lane requires an execution-owning verification_runner")
-    if implementation not in {"old", "new"}:
-        raise ValueError("implementation must be old or new")
+    if implementation not in IMPLEMENTATIONS:
+        raise ValueError("implementation must be old, new, or blueprint")
     seeds = trial_seeds or list(range(1, runs + 1))
     if len(seeds) != runs:
         raise ValueError("trial_seeds length must equal runs")
@@ -1771,10 +1775,26 @@ def run_replay(
                 components_text=(audit_output / "COMPONENTS.md").read_text(errors="replace"),
                 threat_model_text=(audit_output / "THREAT_MODEL.md").read_text(errors="replace"),
             )
+            blueprint = None
+            if implementation == "blueprint":
+                # Same model phases as "new", constrained by the deterministic per-hunt
+                # blueprint compiled only from model-visible workspace files.
+                blueprint = compile_blueprint(
+                    fingerprint_target(
+                        repo_dir=workspace, include_paths=include_paths,
+                        threat_model_text=(audit_output / "THREAT_MODEL.md").read_text(errors="replace"),
+                        components_text=(audit_output / "COMPONENTS.md").read_text(errors="replace"),
+                    ),
+                    mode=str(fixture["mode"]),
+                )
+                (run_dir / "blueprint.json").write_text(
+                    json.dumps(blueprint, indent=2, sort_keys=True) + "\n"
+                )
             program = QuestionProgram(
                 mode=str(fixture["mode"]), include_paths=include_paths, mapped_surfaces=surfaces,
                 path_exists=lambda value: (workspace / value).is_file(),
                 symbol_exists=lambda path, symbol: source_symbol_exists(workspace, path, symbol),
+                blueprint=blueprint,
             )
 
             def run_phase(phase: str, prompt: str) -> str:
@@ -1792,7 +1812,7 @@ def run_replay(
                     (run_dir / "raw.txt").write_text(raw)
                 return raw
 
-            if implementation == "new":
+            if implementation in NEW_IMPLEMENTATIONS:
                 generated = program.generate(
                     manifest=fixture["manifest"], workspace=str(workspace),
                     adapter_context=(
@@ -1808,6 +1828,10 @@ def run_replay(
                 (run_dir / "critique.json").write_text(
                     json.dumps(generated.critique, indent=2, sort_keys=True) + "\n"
                 )
+                if generated.blueprint_coverage is not None:
+                    (run_dir / "blueprint-coverage.json").write_text(
+                        json.dumps(generated.blueprint_coverage, indent=2, sort_keys=True) + "\n"
+                    )
                 catalog = generated.catalog
                 generated.require_accepted()
                 base_score = score_catalog(catalog, fixture)
@@ -2278,7 +2302,11 @@ def render_paired_report(report: dict[str, Any]) -> str:
 
 def run_paired_evaluation(fixture_roots: list[Path], *, runner: Runner,
                           output_root: Path, runs: int,
-                          resume: bool = False) -> dict[str, Any]:
+                          resume: bool = False, baseline: str = "old",
+                          candidate: str = "new") -> dict[str, Any]:
+    """Blinded paired comparison; report keys "old"/"new" mean baseline/candidate."""
+    if baseline not in IMPLEMENTATIONS or candidate not in IMPLEMENTATIONS or baseline == candidate:
+        raise ValueError("paired evaluation needs two distinct implementations")
     roots = [root.resolve() for root in fixture_roots if root.is_dir() and (root / "fixture.json").is_file()]
     if not roots:
         raise ValueError("no fixture directories were supplied")
@@ -2294,18 +2322,18 @@ def run_paired_evaluation(fixture_roots: list[Path], *, runner: Runner,
     for root in roots:
         verifier = local_evidence_verifier(root)
         old = run_replay(
-            root, runner=runner, output_root=output_root / "old", runs=runs,
-            full_lane=True, verification_runner=verifier, implementation="old",
+            root, runner=runner, output_root=output_root / baseline, runs=runs,
+            full_lane=True, verification_runner=verifier, implementation=baseline,
             trial_seeds=seeds, resume=resume,
         )
         new = run_replay(
-            root, runner=runner, output_root=output_root / "new", runs=runs,
-            full_lane=True, verification_runner=verifier, implementation="new",
+            root, runner=runner, output_root=output_root / candidate, runs=runs,
+            full_lane=True, verification_runner=verifier, implementation=candidate,
             trial_seeds=seeds, resume=resume,
         )
         old_results.extend(old["results"])
         new_results.extend(new["results"])
-        for arm in ("old", "new"):
+        for arm in (baseline, candidate):
             for index in range(1, runs + 1):
                 _assert_blinded_prompts(
                     fixture=fixtures[root.name],
@@ -2317,6 +2345,7 @@ def run_paired_evaluation(fixture_roots: list[Path], *, runner: Runner,
     report["input_digests"] = input_digests
     report["trial_seeds"] = seeds
     report["resume_enabled"] = resume
+    report["arm_implementations"] = {"old": baseline, "new": candidate}
     output_root.mkdir(parents=True, exist_ok=True)
     (output_root / "paired-report.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n"
@@ -2342,6 +2371,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resume", action="store_true",
         help="reuse complete matching trials and archive/rerun partial trials",
+    )
+    parser.add_argument(
+        "--baseline", default="old", choices=sorted(IMPLEMENTATIONS),
+        help="baseline arm (reported as old); default: old",
+    )
+    parser.add_argument(
+        "--candidate", default="new", choices=sorted(IMPLEMENTATIONS),
+        help="candidate arm (reported as new); use blueprint to measure the question blueprint",
     )
     parser.add_argument(
         "--output",
@@ -2530,6 +2567,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     report = run_paired_evaluation(
         roots, runner=runner, output_root=output_root, runs=args.runs, resume=resume,
+        baseline=args.baseline, candidate=args.candidate,
     )
     print(render_paired_report(report), end="")
     print(f"Raw artifacts: {output_root.resolve()}")

@@ -240,22 +240,37 @@ symbol must exist in the mapped source. Return exactly one JSON object, without 
 or commentary. Questions and critiques are search work, never findings or evidence."""
 
 
+def _blueprint_block(section: str) -> str:
+    return f"\n{section.strip()}\n" if section.strip() else ""
+
+
 def question_architect_prompt(
     *,
     manifest: dict[str, Any],
     mode: str,
     workspace: str,
     adapter_context: str,
+    blueprint_section: str = "",
+    lens_ids: list[str] | None = None,
 ) -> str:
-    """Meta-architect phase: survival invariants only, never catalog decomposition."""
+    """Meta-architect phase: survival invariants only, never catalog decomposition.
+
+    ``blueprint_section`` and ``lens_ids`` come from the per-hunt question blueprint. When
+    supplied, only the fingerprinted lenses are shown and every blueprint obligation must
+    receive a typed disposition; without them the prompt is unchanged.
+    """
     if mode not in QUESTION_PROFILES:
         raise ValueError(f"unsupported question profile: {mode}")
     profile = QUESTION_PROFILES[mode]
+    lenses = {
+        key: list(value) for key, value in TECHNOLOGY_LENSES.items()
+        if lens_ids is None or key in lens_ids
+    }
     return f"""You are the meta architect for an authorized source-only security audit.
 {_question_source_rules(workspace=workspace, adapter_context=adapter_context, manifest=manifest)}
 
 Classify the concrete technologies actually present. Apply only relevant reasoning lenses:
-{json.dumps({key: list(value) for key, value in TECHNOLOGY_LENSES.items()}, indent=2, sort_keys=True)}
+{json.dumps(lenses, indent=2, sort_keys=True)}
 
 Generate ONLY protocol survival invariants and protocol-breaking meta questions. Do not
 generate catalog questions, assumptions, lanes, bug classes, or fixes. Emit 1 through
@@ -304,7 +319,7 @@ Schema:
       "source_basis": [{{"path": "exact/in-scope/path", "symbol": "exact existing symbol"}}]
     }}
   ]
-}}
+}}{_blueprint_block(blueprint_section)}
 Keep every string under 500 characters. Do not claim a vulnerability or severity.
 """
 
@@ -312,6 +327,7 @@ Keep every string under 500 characters. Do not claim a vulnerability or severity
 def question_decomposer_prompt(
     *, manifest: dict[str, Any], mode: str, workspace: str, adapter_context: str,
     meta_document: dict[str, Any], mapped_surfaces: list[dict[str, Any]],
+    blueprint_section: str = "",
 ) -> str:
     """Mechanical decomposition phase, separated from survival-invariant discovery."""
     profile = QUESTION_PROFILES[mode]
@@ -393,7 +409,7 @@ Return this compact decomposer fragment with schema_version=1:
   }}],
   "deferred": [{{"id": "dq-001", "question_ids": [], "meta_question_refs": ["mq-001"], "affected_surfaces": ["surface-001"], "budget_reason": "concrete budget or applicability reason", "next_action": "specific next source inspection or test"}}]
 }}
-
+{_blueprint_block(blueprint_section)}
 Generate {profile['min_questions']} through {profile['max_questions']} questions. Every question
 uses exactly one declared assumption and one declared surface. Every enforcement path must be
 in manifest scope.include and have the same path as its surface. parent_id must name a real
@@ -404,8 +420,14 @@ question and must not form a cycle. Keep strings under 500 characters and the ca
 
 def question_critic_prompt(*, manifest: dict[str, Any], workspace: str,
                            adapter_context: str, meta_document: dict[str, Any],
-                           mapped_surfaces: list[dict[str, Any]]) -> str:
+                           mapped_surfaces: list[dict[str, Any]],
+                           blueprint_section: str = "") -> str:
     """Fresh-context review of architect-owned survival invariants."""
+    codes = (
+        "generic_invariant | local_not_survival | overlapping_invariant | unanswerable | "
+        "mechanism_invariant | uncovered_boundary"
+        + (" | blueprint_gap" if blueprint_section.strip() else "")
+    )
     return f"""You are an independent critic of protocol survival invariants. Reject omissions,
 overlap, generic framing, and source-unanswerable questions; do not rewrite them and do not
 propose findings.
@@ -435,12 +457,12 @@ Reject any of these:
   implementation that is not present in the permitted mapped source/specifications;
 - invariants that name an implementation mechanism instead of a survival property;
 - omitted survival invariants or critical trust boundaries with no applicable meta question.
-
+{_blueprint_block(blueprint_section)}
 Return exactly:
 {{
   "schema_version": 1,
   "verdict": "pass | fail",
-  "issues": [{{"code": "generic_invariant | local_not_survival | overlapping_invariant | unanswerable | mechanism_invariant | uncovered_boundary", "question_id": "mq-001 or empty", "reason": "specific source-grounded defect"}}],
+  "issues": [{{"code": "{codes}", "question_id": "mq-001 or empty", "reason": "specific source-grounded defect"}}],
   "omitted_invariants": [{{"invariant": "missing survival property", "source_basis": ["exact/path:symbol"], "reason": "why its loss breaks the protocol"}}]
 }}
 Use verdict=pass only when both lists are empty. Use verdict=fail when either list is nonempty.
@@ -463,6 +485,7 @@ Do not accept the document merely because its schema is valid.
 def question_architect_revision_prompt(
     *, manifest: dict[str, Any], mode: str, workspace: str, adapter_context: str,
     meta_document: dict[str, Any], critique: dict[str, Any],
+    blueprint_section: str = "",
 ) -> str:
     """One bounded correction after an independent critic rejects architect output."""
     if mode not in QUESTION_PROFILES:
@@ -489,6 +512,10 @@ def question_architect_revision_prompt(
         ),
         "uncovered_boundary": (
             "cover the named mapped boundary with one non-overlapping survival question"
+        ),
+        "blueprint_gap": (
+            "re-dispose the named blueprint obligation: cover it with the survival invariant "
+            "its route would actually break, or prove it not_applicable from exact source"
         ),
     }
     directives = []
@@ -544,7 +571,7 @@ the presence of required guards, options, ordering, and arguments even when help
 are outside scope. Role/admission semantics documented in THREAT_MODEL.md or mapped specs are
 established caller contracts; inspect the mapped handler for the required local rejection
 before mutation. Keep every string under 500 characters.
-"""
+{_blueprint_block(blueprint_section)}"""
 
 
 def _string(value: Any, *, label: str, max_chars: int = 500) -> str:

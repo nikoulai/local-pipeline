@@ -45,6 +45,7 @@ testing: source-only, offline, ends at `ready_for_human_review`.
 | 3 | Discovery | What is this project, who can attack it, and where? | `references/03-discovery.md` |
 | 4 | Independent review | What does a different provider see in that model? | `references/04-independent-review.md` |
 | 5 | Coverage architecture | What stable coverage units does this surface decompose into? | `references/05-coverage-architecture.md` |
+| 5.4 | Question blueprint | Which expert routes must this hunt's questions account for? | `references/05b-question-blueprint.md` |
 | 5.5 | Security question architecture | Which project-specific, falsifiable questions should isolated auditors answer? | `references/05a-security-question-architecture.md` |
 | 6 | Lane planning | Which bounded attack lanes, and what did we defer? | `references/06-lane-planning.md` |
 | 7 | Attack workers | How does the constrained attacker break this one lane? | `references/07-attack-workers.md` |

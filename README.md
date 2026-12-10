@@ -96,6 +96,10 @@ and backend targets are documented in `/srv/web3-hunter/ADAPTERS.md`.
   and every selected question receives an evidence receipt before balanced-mode follow-ups
   can stop. Runner/model/provider roles are configured independently with
   `HUNT_QUESTION_ARCHITECT_*`, `HUNT_QUESTION_DECOMPOSER_*`, and `HUNT_QUESTION_CRITIC_*`.
+  Before the architect runs, a deterministic question blueprint (`bin/question_blueprint.py`,
+  `HUNT_QUESTION_BLUEPRINT=1`) fingerprints the mapped source, selects expert domains, and
+  compiles typed obligations. Each obligation must be covered, proven not applicable, or,
+  for tier 2 only, deferred. The result is written to `audit-output/QUESTION_BLUEPRINT.md`.
   `audit-output/QUESTIONS.md` is the human-readable catalog; `QUESTION_LOG.md` and
   `QUESTION_LOG.jsonl` record selection, dispatch, follow-ups, and adaptive skips.
 - The attack planner has an independent `HUNT_ATTACK_PLANNER_*` route. It consumes the

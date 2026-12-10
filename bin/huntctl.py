@@ -63,6 +63,7 @@ from hunt_questions import (
     validate_question_history,
 )
 from question_program import QuestionProgram
+from question_blueprint import compile_blueprint, fingerprint_target, render_blueprint_markdown
 from goal_program import GoalProgram
 from claim_program import ClaimProgram, MANDATORY_GATES, question_outcomes_from_events
 from submission_readiness import SubmissionReadiness
@@ -136,6 +137,9 @@ QUESTION_TIMEOUT = int(os.environ.get("HUNT_QUESTION_TIMEOUT", str(ATTACK_AGENT_
 QUESTION_HISTORY_MODEL = os.environ.get("HUNT_QUESTION_HISTORY_MODEL", "sonnet")
 QUESTION_HISTORY_MAX_BUDGET_USD = os.environ.get("HUNT_QUESTION_HISTORY_MAX_BUDGET_USD", "1.50")
 QUESTION_HISTORY_ENABLED = os.environ.get("HUNT_QUESTION_HISTORY", "1") == "1"
+# Deterministic per-hunt question blueprint (bin/question_blueprint.py). It adds no model
+# call; HUNT_QUESTION_BLUEPRINT=0 restores the unconstrained architect prompt.
+QUESTION_BLUEPRINT_ENABLED = os.environ.get("HUNT_QUESTION_BLUEPRINT", "1") == "1"
 GOAL_ARCHITECT_MODEL = os.environ.get("HUNT_GOAL_ARCHITECT_MODEL", QUESTION_ARCHITECT_MODEL)
 GOAL_ARCHITECT_PROVIDER = os.environ.get("HUNT_GOAL_ARCHITECT_PROVIDER", QUESTION_ARCHITECT_PROVIDER)
 GOAL_ARCHITECT_RUNNER_ID = os.environ.get("HUNT_GOAL_ARCHITECT_RUNNER", RUNNER_ID)
@@ -5102,15 +5106,33 @@ def run_question_framework(*, manifest: dict[str, Any], mode: str,
         }
     (audit_output / "QUESTION_HISTORY.md").write_text(render_question_history(history))
     include_paths = set(str(item) for item in manifest["scope"]["include"])
+    components_text = (audit_output / "COMPONENTS.md").read_text(errors="replace")
+    threat_model_text = (audit_output / "THREAT_MODEL.md").read_text(errors="replace")
     mapped_surfaces = derive_mapped_surfaces(
         include_paths=include_paths,
-        components_text=(audit_output / "COMPONENTS.md").read_text(errors="replace"),
-        threat_model_text=(audit_output / "THREAT_MODEL.md").read_text(errors="replace"),
+        components_text=components_text,
+        threat_model_text=threat_model_text,
     )
+    blueprint: dict[str, Any] | None = None
+    if QUESTION_BLUEPRINT_ENABLED:
+        # Deterministic metaframework: decide which expert routes this hunt must
+        # account for before any model writes a question. No model call is made here.
+        try:
+            fingerprint = fingerprint_target(
+                repo_dir=repo_dir, include_paths=include_paths,
+                threat_model_text=threat_model_text, components_text=components_text,
+            )
+            blueprint = compile_blueprint(fingerprint, mode=mode, history=history)
+        except ValueError as exc:
+            fail(f"question blueprint is invalid: {exc}")
+        atomic_json(root / "fingerprint.json", fingerprint)
+        atomic_json(root / "blueprint.json", blueprint)
+        (audit_output / "QUESTION_BLUEPRINT.md").write_text(render_blueprint_markdown(blueprint))
     program = QuestionProgram(
         mode=mode, include_paths=include_paths, mapped_surfaces=mapped_surfaces,
         path_exists=lambda value: (repo_dir / value).is_file(),
         symbol_exists=lambda path, symbol: source_symbol_exists(repo_dir, path, symbol),
+        blueprint=blueprint,
     )
     phase_models = {
         "architect": (QUESTION_ARCHITECT_PROVIDER, QUESTION_ARCHITECT_MODEL),
@@ -5197,6 +5219,11 @@ def run_question_framework(*, manifest: dict[str, Any], mode: str,
         catalog = generated.require_accepted()
     except ValueError as exc:
         fail(f"security question program is invalid: {exc}")
+    if blueprint is not None and generated.blueprint_coverage is not None:
+        atomic_json(root / "blueprint-coverage.json", generated.blueprint_coverage)
+        (audit_output / "QUESTION_BLUEPRINT.md").write_text(
+            render_blueprint_markdown(blueprint, generated.blueprint_coverage)
+        )
     atomic_json(root / "coverage-matrix.json", build_coverage_matrix(catalog))
     atomic_json(root / "catalog.json", catalog)
     atomic_json(artifacts / "question-catalog.json", catalog)
@@ -5250,6 +5277,23 @@ def run_question_framework(*, manifest: dict[str, Any], mode: str,
         "semantic_critique": str(root / "critique.json"),
         "human_catalog": str(audit_output / "QUESTIONS.md"),
         "execution_log": str(audit_output / "QUESTION_LOG.md"),
+        "blueprint": (
+            {
+                "enabled": True,
+                "fingerprint_sha256": blueprint["fingerprint_sha256"],
+                "domains": [row["id"] for row in blueprint["domains"]],
+                "generic_fallback": blueprint["generic_fallback"],
+                "obligation_count": len(blueprint["obligations"]),
+                "tier1_obligation_count": sum(
+                    1 for item in blueprint["obligations"] if item["tier"] == 1
+                ),
+                "dispositions": (generated.blueprint_coverage or {}).get("counts", {}),
+                "artifact": str(root / "blueprint.json"),
+                "coverage": str(root / "blueprint-coverage.json"),
+                "human_blueprint": str(audit_output / "QUESTION_BLUEPRINT.md"),
+            }
+            if blueprint is not None else {"enabled": False}
+        ),
     }
     atomic_json(root / "receipt.json", receipt)
     return catalog
