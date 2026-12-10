@@ -12,6 +12,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 
 from hunt_questions import validate_question_catalog  # noqa: E402
+from investigation_program import VIABILITY_GATES  # noqa: E402
 from hunt_replay import (  # noqa: E402
     BUG_FAMILIES,
     _assert_blinded_prompts,
@@ -41,6 +42,17 @@ from hunt_replay import (  # noqa: E402
 FIXTURES = Path(__file__).resolve().parent / "replay-fixtures"
 GUARDED = FIXTURES / "guarded-handlers-gap"
 CONDITIONAL_FEE = FIXTURES / "conditional-fee-token"
+
+
+def resolved_viability() -> dict:
+    return {
+        gate: {
+            "status": "pass",
+            "reason": f"Replay helper supplies a deterministic {gate} receipt.",
+            "evidence": [f"fixture-owned {gate} receipt"],
+        }
+        for gate in VIABILITY_GATES
+    }
 
 
 class DuplicateMetricTests(unittest.TestCase):
@@ -318,6 +330,7 @@ def make_worker(value: dict, question_ids: list[str] | None = None) -> dict:
             "violated_invariant": "A read-only master key never creates or modifies hooks or jobs.",
             "evidence": ["src/Routers/HooksRouter.js:14 handlePost reaches createHook without an isReadOnly check"],
             "poc": "Call handlePost with readonly-master and compare a full-master control.",
+            "viability": resolved_viability(),
         })
     return {
         "pass": "initial", "summary": "Re-derived the missing read-only guard.",
@@ -649,6 +662,7 @@ class ScorerTests(unittest.TestCase):
                 "src/Routers/HooksRouter.js:14 handlePost reaches createHook without an isReadOnly check"
             ],
             "poc": "Run the safe local read-only write control.",
+            "viability": resolved_viability(),
         }
         worker["candidates"].append(second_candidate)
         verdict = verification(second_candidate, second, Path("."), Path("."))

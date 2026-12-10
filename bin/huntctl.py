@@ -45,7 +45,6 @@ from hunt_runners import (
 from hunt_questions import (
     QUESTION_HISTORY_SCHEMA,
     QUESTION_PROFILES,
-    adaptive_followups,
     build_coverage_matrix,
     derive_mapped_surfaces,
     question_history_prompt,
@@ -59,6 +58,7 @@ from hunt_questions import (
     validate_question_history,
 )
 from question_program import QuestionProgram
+from investigation_program import InvestigationProgram, VIABILITY_GATES
 from goal_program import GoalProgram
 from claim_program import ClaimProgram, MANDATORY_GATES, question_outcomes_from_events
 from submission_readiness import SubmissionReadiness
@@ -1784,6 +1784,29 @@ def validate_attack_agent_plan(plan: Any, manifest: dict[str, Any], mode: str,
     return plan
 
 
+def attack_candidate_schema_example() -> str:
+    candidate = {
+        "question_id": "qi-001",
+        "assumption_id": "as-001",
+        "title": "...",
+        "status": "lead|candidate|needs_live|rejected",
+        "root_cause": "...",
+        "attacker_path": "...",
+        "violated_invariant": "...",
+        "evidence": ["path:line and observation"],
+        "poc": "safe local PoC outline/source or exact blocker",
+        "viability": {
+            gate: {
+                "status": "pass|fail|unknown|not_applicable",
+                "reason": "...",
+                "evidence": ["source, owned artifact, or deterministic test receipt"],
+            }
+            for gate in VIABILITY_GATES
+        },
+    }
+    return json.dumps(candidate, separators=(",", ":"))
+
+
 def attack_agent_initial_prompt(task: dict[str, Any], manifest: dict[str, Any], *, workspace: str) -> str:
     kind = str(task["kind"])
     anchor = task.get("anchor", {})
@@ -1859,6 +1882,7 @@ Search-pressure assertions and synthetic anchors are never evidence. Re-open the
 source, trace attacker-controlled entry points to state/value/authority-changing sinks,
 enumerate assumptions and preconditions, actively falsify each candidate, and prefer a
 concrete safe PoC plus non-exploit control over qualitative prose.
+{InvestigationProgram.worker_contract()}
 Use at most 24 repository read/search tool calls for this lane. Batch contiguous source
 into bounded range reads. Never read a file one line at a time or issue sequential reads
 that increment an offset by one; use a symbol search followed by one range read instead.
@@ -1874,7 +1898,7 @@ verbatim in your final response text, and nowhere else:
   "tested_mechanisms": ["normalized mechanism"],
   "assumptions_preconditions": ["..."],
   "rejected_paths": [{{"mechanism": "...", "blocking_evidence": "path:line and observation"}}],
-  "candidates": [{{"question_id": "qi-001", "assumption_id": "as-001", "title": "...", "status": "lead|candidate|needs_live|rejected", "root_cause": "...", "attacker_path": "...", "violated_invariant": "...", "evidence": ["path:line and observation"], "poc": "safe local PoC outline/source or exact blocker"}}],
+  "candidates": [{attack_candidate_schema_example()}],
   "coverage_gaps": ["informational only; never used for adaptive budget"],
   "question_receipts": [{{
     "question_id": "qi-001", "assumption_id": "as-001",
@@ -1894,37 +1918,39 @@ in-scope `path:line` or `path:start-end`, followed by the concrete observation. 
 non-contiguous lines as `path:12,22`; use two separate evidence entries.
 Emit exactly one receipt for every Lane.question_ids entry, including blocked or falsified
 questions. A falsified receipt must examine every enforcement point and cite blocking
-evidence. Every surviving receipt needs a matching active candidate; every active candidate
-needs a surviving receipt. tested_mechanisms and coverage_gaps do not control the budget.
+evidence. Every surviving receipt needs exactly one matching candidate; candidates may
+only describe surviving receipts. tested_mechanisms and coverage_gaps do not control the budget.
 For an absence-kind question, decide only whether the required mapped enforcement or a
 source-proven equivalent relation exists. If it is absent, mark the receipt surviving and emit
-a lead or needs_live candidate even when attacker control, target equivalence, deployment,
-scope, impact, profitability, or executable reproduction is not yet established. Record those
-as candidate preconditions/blockers; do not use them to falsify the missing mechanism. Later
-ClaimProgram gates decide whether the real discrepancy is merely defensive hardening.
+one candidate. Record attacker control, target equivalence, production reachability, impact,
+economics, scope, and design intent in the typed viability gates; do not use an unknown or failed
+viability gate to falsify the missing mechanism—do not use them to falsify the missing mechanism.
+InvestigationProgram may stop, defer, or target
+one uncertainty, but only ClaimProgram and the verifier decide whether the discrepancy is a finding.
 """
 
 
-def attack_agent_followup_prompt(pass_name: str, tested_mechanisms: list[str]) -> str:
-    if pass_name == "subtle":
-        instruction = (
-            "Those are the obvious ones. What are the subtler issues that are easy to miss? "
-            "Re-open the source and examine cross-function and temporal ordering, composition, callbacks, "
-            "zero/max values, rounding and units, duplicated state, stale caches, validation/execution drift, "
-            "rollback behavior, feature gates, aliases, and semantic differences. Do not restate earlier candidates."
-        )
-    elif pass_name == "other_classes":
-        instruction = (
-            "What other classes of vulnerability exist here? Exclude every mechanism already tested below, "
-            "enumerate materially different applicable classes, and inspect the highest-risk untested ones.\n"
-            f"Already tested: {json.dumps(sorted(set(tested_mechanisms)))}"
-        )
-    else:
+def attack_agent_followup_prompt(pass_name: str, decision: dict[str, Any]) -> str:
+    if pass_name not in {"subtle", "other_classes"}:
         fail(f"unsupported attack-agent follow-up pass: {pass_name}")
-    return f"""Continue the same lane and attacker model. {instruction}
+    if decision.get("action") != "investigate" or not decision.get("experiments"):
+        fail("attack-agent follow-up requires an investigate decision with experiments")
+    experiments = decision["experiments"]
+    return f"""Continue the same lane and attacker model. This pass name is retained only for
+artifact compatibility; do not perform a generic subtlety or vulnerability-class sweep.
+
+Resolve only these deterministic controller-selected experiments, keyed by canonical
+question IDs, mechanism IDs, and source receipts:
+{json.dumps(experiments, indent=2, sort_keys=True)}
+
+Do not add questions, source surfaces, vulnerability classes, or attacker capabilities.
+For each experiment, gather the required evidence or preserve the gate as unknown. For
+selected questions without an experiment, preserve the latest source-backed outcome and
+typed candidate without inventing new evidence.
 
 Search-pressure statements remain non-evidence. Recheck raw source, reject paths that
 need stronger access, and return exactly one JSON object with no fence or extra text.
+{InvestigationProgram.worker_contract()}
 Use at most 12 repository read/search tool calls in this follow-up. Reuse source already
 opened in the same session, batch any new contiguous lines into bounded range reads, and
 never issue sequential one-line reads or increment offsets one line at a time. The call
@@ -1935,8 +1961,8 @@ Keep every individual string field at or below 500 characters. Compress the obse
 do not split one overlong string into repetitive fragments.
 Emit exactly one receipt for every Lane.question_ids entry, including blocked or falsified
 questions. A falsified receipt must examine every enforcement point and cite blocking
-evidence. Every surviving receipt needs a matching active candidate; every active candidate
-needs a surviving receipt. tested_mechanisms and coverage_gaps do not control the budget.
+evidence. Every surviving receipt needs exactly one matching candidate; candidates may
+only describe surviving receipts. tested_mechanisms and coverage_gaps do not control the budget.
 Every candidate evidence and receipt blocking_evidence entry must begin with exactly one
 in-scope `path:line` or `path:start-end`, followed by the concrete observation. Never combine
 non-contiguous lines as `path:12,22`; use two separate evidence entries.
@@ -1949,7 +1975,7 @@ JSON must appear verbatim in your final response text, and nowhere else:
   "tested_mechanisms": ["normalized mechanism"],
   "assumptions_preconditions": ["..."],
   "rejected_paths": [{{"mechanism": "...", "blocking_evidence": "path:line and observation"}}],
-  "candidates": [{{"question_id": "qi-001", "assumption_id": "as-001", "title": "...", "status": "lead|candidate|needs_live|rejected", "root_cause": "...", "attacker_path": "...", "violated_invariant": "...", "evidence": ["path:line and observation"], "poc": "safe local PoC outline/source or exact blocker"}}],
+  "candidates": [{attack_candidate_schema_example()}],
   "coverage_gaps": ["informational only; never used for adaptive budget"],
   "question_receipts": [{{
     "question_id": "qi-001", "assumption_id": "as-001",
@@ -1960,6 +1986,20 @@ JSON must appear verbatim in your final response text, and nowhere else:
   }}]
 }}
 """
+
+
+def investigation_event_question(decision: dict[str, Any], question_id: str) -> str:
+    experiments = [
+        item for item in decision.get("experiments", [])
+        if isinstance(item, dict) and item.get("question_id") == question_id
+    ]
+    if not experiments:
+        return "Preserve this question's latest typed source outcome without expanding scope."
+    experiment = experiments[0]
+    return (
+        f"Resolve {experiment['gate']} for canonical mechanism "
+        f"{experiment['mechanism_id']}: {experiment['instruction']}"
+    )
 
 
 def decode_single_json_object(text: str, *, label: str, path: Path) -> dict[str, Any]:
@@ -2110,6 +2150,7 @@ def parse_attack_agent_result(raw_path: Path, expected_pass: str, *,
                 result=result, catalog=question_catalog, question_ids=question_ids,
                 source_root=source_root,
             )
+            InvestigationProgram.validate_result(result=result, question_ids=question_ids)
         except ValueError as exc:
             fail(f"attack-agent question evidence is invalid in {raw_path}: {exc}")
     return result
@@ -2145,7 +2186,11 @@ GOALS.md when present, the plan at
 {evidence_dir}/plan.json, the independent Daybreak planning critique at
 {evidence_dir}/daybreak-plan-review.md, and normalized DeepSeek and Daybreak pass
 results below {evidence_dir}/results/. Also read the schema-validated Cloudflare
-coverage review at {evidence_dir}/cloudflare-coverage-review.json. Then re-open
+coverage review at {evidence_dir}/cloudflare-coverage-review.json. Within each result
+directory, read investigation-final.json and any investigation-*.json decision history.
+Those controller decisions are bounded search provenance, not finding evidence. Do not
+resurrect an early-rejected candidate, silently resolve an unknown gate, or omit a
+structured deferral. Then re-open
 every cited source location. Do not read or
 modify FINDINGS.md, TRIED.md, the final ledgers, audit-tests/, prior-art, judge output,
 or any other audit run. Do not trust a candidate, source locator, attacker
@@ -2156,6 +2201,7 @@ For each lane and provider:
   rejected paths and counterevidence;
 - deduplicate by root cause and attacker path, not title;
 - identify which candidate PoC and non-exploit control the main generator must build;
+- preserve each typed early viability failure or unknown for independent re-derivation;
 - downgrade unsupported claims to lead/rejected/needs_live rather than improving prose;
 - keep exact attacker capabilities and non-capabilities from the threat model.
 
@@ -4385,6 +4431,7 @@ Perform three reasoning rounds in this one fresh session: (1) the direct attack,
 rounding, unit, stale-state, or validation/execution issues are easy to miss?`, and
 (3) `what materially different applicable vulnerability classes remain?`. Re-open
 source for every candidate and actively falsify it with guards and non-exploit controls.
+{InvestigationProgram.worker_contract()}
 
 Return exactly one JSON object with no fence or extra text:
 {{
@@ -4394,7 +4441,7 @@ Return exactly one JSON object with no fence or extra text:
   "tested_mechanisms": ["normalized mechanism"],
   "assumptions_preconditions": ["..."],
   "rejected_paths": [{{"mechanism": "...", "blocking_evidence": "path:line and observation"}}],
-  "candidates": [{{"question_id": "qi-001", "assumption_id": "as-001", "title": "...", "status": "lead|candidate|needs_live|rejected", "root_cause": "...", "attacker_path": "...", "violated_invariant": "...", "evidence": ["path:line and observation"], "poc": "safe local PoC outline/source or exact blocker"}}],
+  "candidates": [{attack_candidate_schema_example()}],
   "coverage_gaps": ["informational only; never used for adaptive budget"],
   "question_receipts": [{{
     "question_id": "qi-001", "assumption_id": "as-001",
@@ -4409,7 +4456,7 @@ Keep every individual string field at or below 500 characters. Compress the obse
 do not split one overlong string into repetitive fragments.
 Emit exactly one evidence receipt per Lane.question_ids entry. Falsified and blocked outcomes
 require blocking evidence; falsification must examine every named enforcement point.
-Surviving receipts and active candidates must reference the same question IDs.
+Surviving receipts and candidates must reference the same question IDs one-to-one.
 """
 
 
@@ -4433,10 +4480,12 @@ def attack_agent_result_correction_prompt(pass_name: str, error: BaseException) 
         "questions, source conclusions, and attacker model. Do not add a question, candidate, "
         "mechanism, source path, or audit lane. Apply the reported rule to every same-type "
         "field, not only the indexed example. Before returning, recheck every cross-field "
-        "relation: emit one receipt per dispatched question; make active candidate "
-        "question/assumption IDs match surviving receipts exactly; give falsified or blocked "
+        "relation: emit one receipt per dispatched question; make the active candidate "
+        "relation exactly one candidate; make question/assumption IDs match surviving receipts exactly; "
+        "give falsified or blocked "
         "receipts blocking evidence; examine every mapped enforcement point required by each "
-        "outcome; and keep every individual string at or below 500 characters. Preserve exact "
+        "outcome; include all seven typed viability gates on every candidate; and keep every "
+        "individual string at or below 500 characters. Preserve exact "
         "source lines and observations. Validator error: "
         + message
     )
@@ -5420,6 +5469,9 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                     if str(task["id"]) not in completed:
                         continue
                     expected_ids = set(task.get("question_ids", []))
+                    restored_passes: list[dict[str, Any]] = []
+                    restored_decisions: list[dict[str, Any]] = []
+                    restored_decision_paths: list[str] = []
                     for pass_name, filename in (
                         ("initial", "initial.json"), ("subtle", "subtle.json"),
                         ("other_classes", "other-classes.json"),
@@ -5433,17 +5485,85 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                         except (OSError, json.JSONDecodeError, ValueError) as exc:
                             fail(f"checkpoint result is invalid ({result_path}): {exc}")
                         if not skipped:
+                            restored_result = InvestigationProgram.migrate_legacy_result(
+                                restored_result
+                            )
+                            atomic_json(result_path, restored_result)
                             normalized = parse_attack_agent_result(
                                 result_path, pass_name, question_catalog=question_catalog,
                                 question_ids=expected_ids, source_root=repo_dir,
                             )
                             atomic_json(result_path, normalized)
+                            restored_passes.append(normalized)
+                            restored_decision = InvestigationProgram.advance(
+                                passes=restored_passes,
+                                question_ids=expected_ids,
+                                max_followups=QUESTION_PROFILES[mode]["max_followups"],
+                                prior_decisions=restored_decisions,
+                            )
+                            restored_decisions.append(restored_decision)
+                            restored_decision_path = (
+                                result_root / str(task["id"])
+                                / f"investigation-{pass_name.replace('_', '-')}.json"
+                            )
+                            atomic_json(restored_decision_path, restored_decision)
+                            restored_decision_paths.append(str(restored_decision_path))
+                    if not restored_decisions:
+                        fail(f"checkpoint task {task['id']} has no reusable initial result")
+                    restored_final_path = (
+                        result_root / str(task["id"]) / "investigation-final.json"
+                    )
+                    atomic_json(restored_final_path, restored_decisions[-1])
+                    restored_decision_paths.append(str(restored_final_path))
                     daybreak_path = result_root / str(task["id"]) / "daybreak.json"
+                    restored_daybreak_decision_path: Path | None = None
                     if daybreak_path.is_file():
-                        atomic_json(daybreak_path, parse_attack_agent_result(
+                        try:
+                            restored_daybreak = json.loads(daybreak_path.read_text())
+                        except (OSError, json.JSONDecodeError) as exc:
+                            fail(f"checkpoint result is invalid ({daybreak_path}): {exc}")
+                        atomic_json(
+                            daybreak_path,
+                            InvestigationProgram.migrate_legacy_result(restored_daybreak),
+                        )
+                        normalized_daybreak = parse_attack_agent_result(
                             daybreak_path, "daybreak", question_catalog=question_catalog,
                             question_ids=expected_ids, source_root=repo_dir,
-                        ))
+                        )
+                        atomic_json(daybreak_path, normalized_daybreak)
+                        restored_daybreak_decision_path = (
+                            result_root / str(task["id"]) / "investigation-daybreak.json"
+                        )
+                        atomic_json(
+                            restored_daybreak_decision_path,
+                            InvestigationProgram.advance(
+                                passes=[normalized_daybreak],
+                                question_ids=expected_ids,
+                                max_followups=0,
+                            ),
+                        )
+                    for restored_receipt in receipts:
+                        if restored_receipt.get("task_id") != str(task["id"]):
+                            continue
+                        final_decision = restored_decisions[-1]
+                        restored_receipt.update({
+                            "investigation_action": final_decision["action"],
+                            "investigation_decision_paths": restored_decision_paths,
+                            "early_rejections": final_decision["rejected_candidates"],
+                            "structured_deferrals": final_decision["unknown_gates"] + [
+                                {"question_id": question_id, "gates": ["mechanism"]}
+                                for question_id in final_decision["blocked_questions"]
+                            ],
+                        })
+                        if restored_daybreak_decision_path is not None:
+                            restored_receipt["daybreak_investigation_path"] = str(
+                                restored_daybreak_decision_path
+                            )
+                        atomic_json(
+                            artifact_root / str(task["id"]) / "receipt.json",
+                            restored_receipt,
+                        )
+                        break
                 atomic_json(artifacts / "question-catalog.json", question_catalog)
                 atomic_json(question_root / "catalog.json", question_catalog)
                 checkpoint_plan_reused = True
@@ -5698,18 +5818,25 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                 task=task, pass_name="initial", result=initial,
             )
 
-            run_subtle, _, adaptive_reason = adaptive_followups(
-                mode=mode, initial=initial, catalog=question_catalog,
-                question_ids=set(task.get("question_ids", [])),
+            selected_question_ids = set(task.get("question_ids", []))
+            investigation_passes = [initial]
+            investigation_decisions: list[dict[str, Any]] = []
+            investigation_paths: list[str] = []
+            decision = InvestigationProgram.advance(
+                passes=investigation_passes,
+                question_ids=selected_question_ids,
+                max_followups=QUESTION_PROFILES[mode]["max_followups"],
             )
-            subtle_question = (
-                "What subtler temporal, compositional, callback, rounding, unit, "
-                "stale-state, or validation/execution issues remain in this same lane?"
-            )
+            investigation_decisions.append(decision)
+            initial_decision_path = task_results / "investigation-initial.json"
+            atomic_json(initial_decision_path, decision)
+            investigation_paths.append(str(initial_decision_path))
+            run_subtle = decision["action"] == "investigate"
+            adaptive_reason = str(decision["reason"])
             model_calls = ["initial"]
             if run_subtle:
                 subtle_prompt = attack_agent_followup_prompt(
-                    "subtle", list(initial["tested_mechanisms"]),
+                    "subtle", decision,
                 )
                 update_request(
                     request_id, state="running", phase="independent_attack_agents",
@@ -5724,7 +5851,7 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                         "question_id": f"{question_id}:subtle",
                         "parent_id": question_id,
                         "task_id": task_id,
-                        "question": subtle_question,
+                        "question": investigation_event_question(decision, str(question_id)),
                         "detail": adaptive_reason,
                         "provider": ATTACK_AGENT_PROVIDER,
                         "model": ATTACK_AGENT_MODEL,
@@ -5759,24 +5886,27 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                         "question_id": f"{question_id}:subtle",
                         "parent_id": question_id,
                         "task_id": task_id,
-                        "question": subtle_question,
+                        "question": investigation_event_question(decision, str(question_id)),
                         "detail": adaptive_reason,
                     })
             atomic_json(task_results / "subtle.json", subtle)
 
-            _, run_other, adaptive_reason = adaptive_followups(
-                mode=mode, initial=initial, subtle=subtle if run_subtle else None,
-                catalog=question_catalog, question_ids=set(task.get("question_ids", [])),
-            )
-            if not run_subtle:
-                run_other = False
-            tested = list(initial["tested_mechanisms"]) + list(subtle["tested_mechanisms"])
-            other_question = (
-                "What materially different applicable vulnerability classes remain after "
-                "excluding every mechanism already tested in this lane?"
-            )
+            if run_subtle:
+                investigation_passes.append(subtle)
+                decision = InvestigationProgram.advance(
+                    passes=investigation_passes,
+                    question_ids=selected_question_ids,
+                    max_followups=QUESTION_PROFILES[mode]["max_followups"],
+                    prior_decisions=investigation_decisions,
+                )
+                investigation_decisions.append(decision)
+                subtle_decision_path = task_results / "investigation-subtle.json"
+                atomic_json(subtle_decision_path, decision)
+                investigation_paths.append(str(subtle_decision_path))
+            run_other = decision["action"] == "investigate"
+            adaptive_reason = str(decision["reason"])
             if run_other:
-                other_prompt = attack_agent_followup_prompt("other_classes", tested)
+                other_prompt = attack_agent_followup_prompt("other_classes", decision)
                 update_request(
                     request_id, state="running", phase="independent_attack_agents",
                     attack_agent_task=task_id,
@@ -5790,7 +5920,7 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                         "question_id": f"{question_id}:other-classes",
                         "parent_id": question_id,
                         "task_id": task_id,
-                        "question": other_question,
+                        "question": investigation_event_question(decision, str(question_id)),
                         "detail": adaptive_reason,
                         "provider": ATTACK_AGENT_PROVIDER,
                         "model": ATTACK_AGENT_MODEL,
@@ -5825,12 +5955,28 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                         "question_id": f"{question_id}:other-classes",
                         "parent_id": question_id,
                         "task_id": task_id,
-                        "question": other_question,
+                        "question": investigation_event_question(decision, str(question_id)),
                         "detail": adaptive_reason,
                     })
             atomic_json(task_results / "other-classes.json", other)
+            if run_other:
+                investigation_passes.append(other)
+                decision = InvestigationProgram.advance(
+                    passes=investigation_passes,
+                    question_ids=selected_question_ids,
+                    max_followups=QUESTION_PROFILES[mode]["max_followups"],
+                    prior_decisions=investigation_decisions,
+                )
+                investigation_decisions.append(decision)
+                other_decision_path = task_results / "investigation-other-classes.json"
+                atomic_json(other_decision_path, decision)
+                investigation_paths.append(str(other_decision_path))
+            final_decision_path = task_results / "investigation-final.json"
+            atomic_json(final_decision_path, decision)
+            investigation_paths.append(str(final_decision_path))
 
             daybreak_result_path: Path | None = None
+            daybreak_investigation_path: Path | None = None
             if task["kind"] in DAYBREAK_LANE_KINDS:
                 update_request(
                     request_id, state="running", phase="independent_attack_agents",
@@ -5874,6 +6020,15 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                 )
                 daybreak_result_path = task_results / "daybreak.json"
                 atomic_json(daybreak_result_path, daybreak_result)
+                daybreak_investigation_path = task_results / "investigation-daybreak.json"
+                atomic_json(
+                    daybreak_investigation_path,
+                    InvestigationProgram.advance(
+                        passes=[daybreak_result],
+                        question_ids=selected_question_ids,
+                        max_followups=0,
+                    ),
+                )
 
             receipt = {
                 "task_id": task_id,
@@ -5907,6 +6062,13 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                     str(task_results / "subtle.json"),
                     str(task_results / "other-classes.json"),
                 ],
+                "investigation_action": decision["action"],
+                "investigation_decision_paths": investigation_paths,
+                "early_rejections": decision["rejected_candidates"],
+                "structured_deferrals": decision["unknown_gates"] + [
+                    {"question_id": question_id, "gates": ["mechanism"]}
+                    for question_id in decision["blocked_questions"]
+                ],
             }
             if daybreak_result_path is not None:
                 receipt.update({
@@ -5914,6 +6076,7 @@ def run_independent_attack_agents(*, manifest: dict[str, Any], mode: str,
                     "daybreak_model": DAYBREAK_MODEL,
                     "daybreak_program": DAYBREAK_PROGRAM,
                     "daybreak_result_path": str(daybreak_result_path),
+                    "daybreak_investigation_path": str(daybreak_investigation_path),
                 })
             receipts.append(receipt)
             atomic_json(task_artifacts / "receipt.json", receipt)

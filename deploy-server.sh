@@ -6,7 +6,7 @@
 #   ./deploy-server.sh --apply    # back up remote files, rsync everything, run remote tests
 #
 # What it installs:
-#   question framework upgrade  bin/hunt_questions.py + bin/question_program.py -> $ROOT/bin/
+#   question/investigation     bin/hunt_questions.py + bin/question_program.py + bin/investigation_program.py -> $ROOT/bin/
 #   goal framework upgrade      bin/hunt_goals.py + bin/goal_program.py -> $ROOT/bin/
 #   claim promotion barrier     bin/claim_program.py + bin/submission_readiness.py -> $ROOT/bin/
 #   replay evaluation mode      bin/hunt_replay.py     -> $ROOT/bin/
@@ -36,7 +36,7 @@ fi
 echo "== connectivity: OK ($HOST)"
 
 REMOTE_PLAN="$(ssh "$HOST" bash -s <<EOF
-for f in bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md local.env.example; do
+for f in bin/hunt_questions.py bin/question_program.py bin/investigation_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_investigation_program.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md local.env.example; do
   if [ -f $ROOT/\$f ]; then echo "update  \$f"; else echo "NEW     \$f"; fi
 done
 EOF
@@ -56,7 +56,7 @@ ROOT="$1"; STAMP="$2"
 BK="$ROOT/backups/upgrade-$STAMP"
 mkdir -p "$BK"
 cd "$ROOT"
-for f in bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md README.md local.env.example tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py; do
+for f in bin/hunt_questions.py bin/question_program.py bin/investigation_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md README.md local.env.example tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_investigation_program.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py; do
   [ -f "$f" ] && cp -a --parents "$f" "$BK/" || true
 done
 for skill in hunt hunt-questions hunt-goal hunt-workflow define-goal goal-prompt; do
@@ -67,10 +67,10 @@ EOF
 
 # 2. Push binaries, tests, fixtures, docs.
 rsync -avz \
-  bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py \
+  bin/hunt_questions.py bin/question_program.py bin/investigation_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py \
   "$HOST:$ROOT/bin/"
 rsync -avz \
-  tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py \
+  tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_investigation_program.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py \
   "$HOST:$ROOT/tests/"
 rsync -avz \
   tests/replay-fixtures/ "$HOST:$ROOT/tests/replay-fixtures/"
@@ -93,7 +93,7 @@ done
 ssh "$HOST" bash -s "$ROOT" <<'EOF'
 set -e
 cd "$1"
-python3 -m py_compile bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py
+python3 -m py_compile bin/hunt_questions.py bin/question_program.py bin/investigation_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py
 python3 -m unittest discover -s tests 2>&1 | tail -3
 python3 - <<'PY'
 import sys; sys.path.insert(0, 'bin')

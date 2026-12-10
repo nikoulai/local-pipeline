@@ -64,7 +64,7 @@ schema v2 + source symbols + parent graph + surface/meta coverage matrix
 lane planner selects question IDs under the same hard coverage matrix
           |
           v
-isolated audit workers --> evidence receipts --> adaptive follow-ups --> Daybreak lanes
+isolated audit workers --> evidence receipts --> InvestigationProgram --> Daybreak lanes
           |
           v
 lead integration --> generator reproduction --> verifier --> two judges
@@ -163,8 +163,8 @@ Additional ecosystems can be added to `TECHNOLOGY_LENSES` in
 
 | Profile | Meta invariants | Catalog | Selected lane cap | Follow-ups |
 |---|---:|---:|---:|---|
-| balanced | 1–5 | 8–16 questions | 20 | Up to two; stop only when every selected question has a valid falsification receipt |
-| deep | 1–20 | 16–40 questions | 64 | Always run both bounded follow-ups |
+| balanced | 1–5 | 8–16 questions | 20 | Up to two evidence-directed experiments |
+| deep | 1–20 | 16–40 questions | 64 | Up to two evidence-directed experiments |
 
 The planner may select one question into more than one materially different lane, or
 combine closely related questions in one lane. It must preserve question IDs. Useful
@@ -175,10 +175,21 @@ catalog question ID, assumption ID, exact source locations, whether falsificatio
 performed, its observed result, `falsified|surviving|blocked` outcome, and blocking evidence.
 Falsified and surviving receipts must examine every enforcement point. Blocking and candidate
 evidence must contain an in-scope `path:line-or-range` plus a textual observation; a bare path
-or locator is insufficient. Active candidates and surviving receipts must match by question ID.
+or locator is insufficient. Candidates and surviving receipts must match one-to-one by question ID.
 Mechanism IDs come from the catalog assumption, not worker naming; free-text
-`tested_mechanisms` and `coverage_gaps` never control the budget. Balanced follow-ups continue
-only for missing, blocked, or surviving receipts. Checkpoint results are revalidated against
+`tested_mechanisms` and `coverage_gaps` never control the budget.
+
+`bin/investigation_program.py::InvestigationProgram` validates seven early viability gates
+for each surviving source mechanism: attacker control, production reachability, target
+equivalence, impact, economics, scope, and evidence that the behavior is not intended. A
+failed gate rejects the candidate from further search; an unknown gate selects one deterministic
+experiment using the canonical question ID, assumption mechanism ID, and source receipt. It
+never selects work from titles, root-cause prose, or coverage-gap prose. Both profiles reuse the
+same two existing continuation slots; there are no new lanes or model calls. If the bounded
+experiment cannot resolve an uncertainty, the final decision is a structured deferral. These
+early decisions are search provenance only and cannot satisfy a `ClaimProgram` gate.
+
+Checkpoint results are revalidated against
 the restored catalog before reuse; an initial pass cannot be skipped, and recorded model calls
 must agree with every skip marker.
 

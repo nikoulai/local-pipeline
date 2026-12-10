@@ -83,10 +83,23 @@ class AttackPlannerPromptTests(unittest.TestCase):
         )
 
     def test_worker_followups_forbid_sequential_single_line_reads(self) -> None:
-        prompt = huntctl.attack_agent_followup_prompt("subtle", ["mechanism.one"])
+        prompt = huntctl.attack_agent_followup_prompt("subtle", {
+            "action": "investigate",
+            "experiments": [{
+                "question_id": "qi-001",
+                "mechanism_id": "mechanism.one",
+                "gate": "attacker_control",
+                "source_receipts": ["src/builder.rs:get_blocks:10-20"],
+                "instruction": "Trace the constrained caller to the sink.",
+                "required_evidence": ["caller-to-sink trace"],
+            }],
+        })
         self.assertIn("at most 12 repository read/search tool calls", prompt)
         self.assertIn("never issue sequential one-line reads", prompt)
         self.assertIn("does not permit skipping a mapped enforcement point", prompt)
+        self.assertIn("attacker_control", prompt)
+        self.assertIn("mechanism.one", prompt)
+        self.assertIn("do not perform a generic subtlety", prompt)
 
         initial = huntctl.attack_agent_initial_prompt(
             {

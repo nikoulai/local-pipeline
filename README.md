@@ -91,13 +91,20 @@ and backend targets are documented in `/srv/web3-hunter/ADAPTERS.md`.
   the shared generation, validation, scheduling, and outcome contract. A deterministic
   component/trust-boundary × meta-question matrix requires coverage or structured deferral,
   and every selected question receives an evidence receipt before balanced-mode follow-ups
-  can stop. Runner/model/provider roles are configured independently with
+  can stop. `InvestigationProgram` then treats every surviving source mechanism as an
+  early viability problem: attacker control, production reachability, target equivalence,
+  impact, economics, official scope, and evidence that the behavior is not intended. Each
+  gate is pass/fail/unknown (economics may also be not-applicable); a failure rejects the
+  candidate early, while an unknown produces one bounded, candidate-specific experiment
+  keyed by the canonical question/mechanism receipt. These decisions control search only—
+  they cannot promote a finding or override `ClaimProgram` and the verifier. Runner/model/provider roles are configured independently with
   `HUNT_QUESTION_ARCHITECT_*`, `HUNT_QUESTION_DECOMPOSER_*`, and `HUNT_QUESTION_CRITIC_*`.
   `audit-output/QUESTIONS.md` is the human-readable catalog; `QUESTION_LOG.md` and
   `QUESTION_LOG.jsonl` record selection, dispatch, follow-ups, and adaptive skips.
 - The attack planner has an independent `HUNT_ATTACK_PLANNER_*` route. It consumes the
   completed discovery/question artifacts under a bounded read budget and does not reload
-  discovery skills; inexpensive `HUNT_ATTACK_AGENT_*` worker lanes remain unchanged.
+  discovery skills. The worker lane count, source scope, and two existing continuation
+  slots remain unchanged; no additional model replica is introduced by investigation.
 - Candidate promotion is controller-owned. `ClaimProgram` keeps a confirmed source
   mechanism separate from an exploitable, in-scope finding and validates
   `audit-output/CLAIMS.json`. Every candidate receives eight typed gates:
@@ -157,8 +164,12 @@ and backend targets are documented in `/srv/web3-hunter/ADAPTERS.md`.
   Balanced mode permits up to 20 sequential lanes; deep mode up to 64. Each
   selected external function, critical validation, module, attack surface, or
   invariant receives its own fresh initial session. Balanced mode runs up to two
-  same-session follow-ups only while selected questions have missing, blocked, or surviving
-  evidence receipts; deep mode always runs both bounded follow-ups. A fresh Daybreak planner independently critiques those lanes, then
+  same-session follow-ups only when `InvestigationProgram` selects an untried experiment
+  for a blocked mechanism or an unknown candidate gate. Deep mode uses the same evidence-
+  directed rule instead of spending both continuations automatically. Exhausted or already-
+  tested unknowns become structured deferrals, and source-falsified or early-failed paths
+  stop without a generic “subtle” or “other classes” sweep. Decisions are retained as
+  `results/<task>/investigation-*.json` plus `investigation-final.json`. A fresh Daybreak planner independently critiques those lanes, then
   fresh Daybreak workers separately attack the selected break-surface and
   invariant lanes in three reasoning rounds. The real provider/model/program is
   recorded; DeepSeek workers are never mislabeled as Daybreak Blue. Raw biased

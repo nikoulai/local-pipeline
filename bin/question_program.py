@@ -866,12 +866,18 @@ class QuestionProgram:
             raise ValueError(f"worker pass is missing question receipts: {', '.join(missing)}")
 
         surviving = {qid for qid, receipt in by_question.items() if receipt["outcome"] == "surviving"}
-        active_candidates: set[str] = set()
+        surviving_candidates: set[str] = set()
         for candidate in result.get("candidates", []):
             question_id = str(candidate.get("question_id", ""))
             question = questions.get(question_id)
             if question is None or candidate.get("assumption_id") != question["assumption_id"]:
                 raise ValueError("every candidate must reference its selected question and assumption")
+            if question_id not in surviving:
+                raise ValueError(
+                    "candidates may only describe surviving source mechanisms; use rejected_paths otherwise"
+                )
+            if question_id in surviving_candidates:
+                raise ValueError("every surviving question must have exactly one candidate")
             evidence = candidate.get("evidence", [])
             if not isinstance(evidence, list):
                 raise ValueError("candidate evidence must be a list")
@@ -885,12 +891,11 @@ class QuestionProgram:
                 result.setdefault("coverage_gaps", []).extend(
                     f"Unverified candidate note (not evidence): {item}" for item in non_evidence
                 )
-            if candidate.get("status") in {"lead", "candidate", "needs_live"}:
-                if not source_evidence:
-                    raise ValueError("surviving candidates require source evidence")
-                active_candidates.add(question_id)
-        if active_candidates != surviving:
-            raise ValueError("active candidates and surviving question receipts must match exactly")
+            if not source_evidence:
+                raise ValueError("surviving candidates require source evidence")
+            surviving_candidates.add(question_id)
+        if surviving_candidates != surviving:
+            raise ValueError("candidates and surviving question receipts must match exactly")
         result["question_receipts"] = receipts
         result["tested_mechanisms"] = sorted({
             str(receipt["mechanism_id"]) for receipt in receipts
