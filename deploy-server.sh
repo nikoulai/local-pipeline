@@ -25,7 +25,10 @@ ROOT="${DEPLOY_ROOT:-/opt/local-pipeline}"
 # three roots into one pathname containing spaces.
 SKILL_ROOTS_VALUE="${SKILL_ROOTS:-/root/.config/opencode/skills /root/.claude/skills /root/.codex/skills}"
 read -r -a SKILL_ROOTS <<< "$SKILL_ROOTS_VALUE"
-PIPELINE_SKILLS=(hunt hunt-questions hunt-goal hunt-workflow define-goal goal-prompt)
+PIPELINE_SKILLS=(
+  hunt hunt-source hunt-questions hunt-goal hunt-workflow define-goal goal-prompt
+  security-audit raptor-loop-hunt x-ray solidity-auditor evm-accounting-hunt fizz
+)
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 cd "$(dirname "$0")"
 
@@ -56,12 +59,13 @@ ROOT="$1"; STAMP="$2"
 BK="$ROOT/backups/upgrade-$STAMP"
 mkdir -p "$BK"
 cd "$ROOT"
-for f in bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md README.md local.env.example tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py; do
+for f in bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md README.md local.env.example tests/test_*.py; do
   [ -f "$f" ] && cp -a --parents "$f" "$BK/" || true
 done
-for skill in hunt hunt-questions hunt-goal hunt-workflow define-goal goal-prompt; do
+for skill in hunt hunt-source hunt-questions hunt-goal hunt-workflow define-goal goal-prompt security-audit raptor-loop-hunt x-ray solidity-auditor evm-accounting-hunt fizz; do
   [ -d "vendor/server-skills/$skill" ] && cp -a --parents "vendor/server-skills/$skill" "$BK/" || true
 done
+[ -d bin/hunt_adapters ] && cp -a --parents bin/hunt_adapters "$BK/" || true
 echo "backup: $BK"
 EOF
 
@@ -69,9 +73,9 @@ EOF
 rsync -avz \
   bin/hunt_questions.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py \
   "$HOST:$ROOT/bin/"
-rsync -avz \
-  tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py \
-  "$HOST:$ROOT/tests/"
+rsync -avz --exclude='__pycache__/' --exclude='*.pyc' \
+  bin/hunt_adapters/ "$HOST:$ROOT/bin/hunt_adapters/"
+rsync -avz tests/test_*.py "$HOST:$ROOT/tests/"
 rsync -avz \
   tests/replay-fixtures/ "$HOST:$ROOT/tests/replay-fixtures/"
 rsync -avz \

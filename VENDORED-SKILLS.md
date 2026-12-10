@@ -4,6 +4,9 @@ These are copied from the server's installed skill set for portable local use. P
 
 - `hunt`: local orchestration / security hunt workflow, including the portable
   typed `CLAIMS.json` promotion contract and its references
+- `hunt-source`: language-neutral orchestration for mapped non-EVM and mixed
+  codebases; it shares the evidence ledger contract and selects project tools
+  from the controller's source-derived plan
 - `evm-accounting-hunt`
 - `x-ray`
 - `define-goal`
@@ -29,9 +32,9 @@ These are copied from the server's installed skill set for portable local use. P
 
 The workflow's pinned Cloudflare security-audit revision is `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8`; check `hunt/SKILL.md` and the vendored license notices for upstream sources. Skills are inert prompt/tooling files until an LLM loads them.
 
-`hunt`, `hunt-questions`, `hunt-goal`, `hunt-workflow`, `define-goal`, and `goal-prompt`
+`hunt`, `hunt-source`, `hunt-questions`, `hunt-goal`, `hunt-workflow`, `define-goal`, and `goal-prompt`
 are source dependencies of the automatic question/goal programs, not assumed
 user-global installations. Their complete skill packages live
 under `vendor/server-skills/`; `setup-local.sh` copies every package in that directory
-to `HUNT_SKILLS_ROOT`, and `deploy-server.sh --apply` copies all six into each
-configured server runner root.
+to `HUNT_SKILLS_ROOT`, and `deploy-server.sh --apply` copies the workflow and
+specialist packages into each configured server runner root.

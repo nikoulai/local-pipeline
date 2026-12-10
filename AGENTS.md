@@ -53,7 +53,7 @@ is a structured blocker.
 
 Question, goal, and workflow instructions must ship under `vendor/server-skills/`; never
 depend on a user's pre-existing global skill directory. `setup-local.sh` installs
-all vendored skills. Server deployment must copy `hunt`, `hunt-questions`, `hunt-goal`,
+all vendored skills. Server deployment must copy `hunt`, `hunt-source`, `hunt-questions`, `hunt-goal`,
 `hunt-workflow`, `define-goal`, and `goal-prompt` into every configured runner root.
 
 ## Verification

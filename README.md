@@ -1,4 +1,4 @@
-# Web3 Hunter server
+# Local Pipeline
 
 This is a supervised source-audit pipeline, not an autonomous bounty submitter.
 
@@ -13,13 +13,16 @@ explicit target adapters:
 - `hunt_adapters/` owns language and toolchain facts: source suffixes, project-root
   detection, specialist skills, PoC location, dependency preparation contract,
   build commands, and deterministic verifier selection.
-- `evm-foundry` is the only production-ready adapter today. Legacy EVM manifests
+- `evm-foundry` is the only production-ready adapter with a built-in verifier.
+  `generic-source` maps supported source suffixes and uses an explicit offline
+  container verifier when configured. Legacy EVM manifests
   without an `adapter` field resolve to it for backward compatibility; new
   manifests explicitly record `"adapter": "evm-foundry"`.
-- A run records the selected contract in `artifacts/adapter.json` and stamps its
+- A run records the selected contract in `artifacts/adapter.json`, its mapped
+  languages and project tool choices in `artifacts/tool-plan.json`, and stamps its
   adapter/verifier IDs into `artifacts/snapshot.json` and `verifier.json`.
-- Unsupported languages stop at the adapter boundary. They are not routed through
-  Solidity prompts or Foundry and must not be described as supported yet.
+- Unrecognized source suffixes have no inferred language tool. An unavailable
+  verifier leaves evidence unverified and cannot clear the judge gate.
 
 Inspect the installed adapters with:
 
@@ -304,16 +307,21 @@ huntctl submission-check latest /path/to/SUBMISSION_REVIEW.json
 ```
 
 The default is `balanced`: at most four high-risk independent slices. `--deep`
-uses RAPTOR's full component/altitude coverage and Fizz-derived Foundry
-invariants. Deep mode is slower and more expensive on this 4 GB host.
+uses RAPTOR's full component/altitude coverage; Foundry projects also get
+Fizz-derived invariants. Deep mode is slower and more expensive on this 4 GB host.
 
 `run-local` is available through the macOS `./local-hunt` wrapper. It requires the Git
 worktree root, a valid committed `HEAD`, no tracked or untracked changes, and no tracked
 symlink that escapes the repository. It snapshots the exact commit through local Git
 transport, verifies the tree hash in the isolated run directory, redacts the original host
 path from model-visible manifests, and disables public-history lookup. A tracked
-`foundry.toml` selects the Foundry adapter; otherwise use `--adapter` when the generic default
-is not appropriate. Repeat `--include` or `--exclude` to narrow the mapped source scope.
+`foundry.toml` near tracked Solidity selects the Foundry adapter for a
+Solidity-only project; mixed projects use the generic adapter and add the
+Solidity lens only for mapped Solidity. Use `--adapter` to override the default.
+Repeat `--include` or `--exclude` to narrow the mapped source scope. Generic
+local runs can specify an existing offline Podman image with
+`--verify-image localhost/name:tag`, and a custom verification command with
+`--poc-command`.
 
 There is no separate validation command in the normal flow. Supplying the URL
 records your approval for source-only testing; `huntctl` fetches and archives
@@ -481,21 +489,38 @@ manifest, but it must never set `authorization.confirmed=true`.
 
 ## Any codebase: tools only when needed
 
-`local-hunt run <scope-url>` no longer requires an EVM target. Intake picks the adapter:
+`local-hunt run <scope-url>` no longer requires an EVM target. Intake and mapping pick the adapter:
 
-- scope resolver `chain` hint (`evm` -> `evm-foundry`, `non_evm` -> `generic-source`), else the
-  repository's GitHub language mix (>= 25% Solidity -> `evm-foundry`), else `generic-source`;
+- a direct GitHub repository URL starts with `generic-source` and considers all matched
+  source languages; a Solidity-only mapped Foundry project switches to `evm-foundry`;
+- a bounty page uses the resolver's `chain` hint initially, then checks the adapter
+  against the pinned, mapped source;
 - override with `adapter: <id>` on its own line in operator guidance, `HUNT_ADAPTER=<id>`, or
   `local-hunt new ... --adapter <id> --include <glob>` for a manual manifest.
+An automatically inferred Foundry route is checked against the pinned checkout.
+If no tracked Foundry project sits near Solidity source, the run switches to
+`generic-source` without widening its approved include patterns. Explicit
+adapter overrides remain in force.
 
-`generic-source` uses language-neutral skills and picks verification tools only when the evidence
-needs them (`generic-source-v1`):
+`generic-source` loads the `hunt-source` workflow skill. After exact file mapping,
+the controller derives a bounded tool plan from source suffixes and nearby tracked
+project markers. It offers only project tools relevant to mapped code; the worker
+checks availability inside the offline sandbox when a task needs one. Python,
+Rust, Go, and JavaScript projects get fixed `audit-tests/` commands in the allowlist when
+their markers are present. Other languages can use an explicit
+`build.poc_command` in a local `build.verify_image`. The plan is routing advice,
+not verification evidence.
+
+Verification is selected when matching evidence exists (`generic-source-v1`):
 
 1. Foundry PoCs under `audit-tests/` in a Foundry project -> the offline Foundry verifier (and
    Foundry dependency preparation runs only in that case);
 2. manifest `build.verify_image` (a local `localhost/...` image, never pulled) plus
-   `build.poc_command` (optional `build.build_command`) -> run in a networkless container;
-3. otherwise the run is `unverified`: judges are told no executable evidence exists, and the judge
+   one unambiguous Python, Rust, Go, or JavaScript `audit-tests/` layout -> run the fixed
+   language command in a networkless container;
+3. manifest `build.verify_image` plus an explicit `build.poc_command` (optional
+   `build.build_command`) -> run that command in the same container;
+4. otherwise the run is `unverified`: judges are told no executable evidence exists, and the judge
    gate is forced to `hold`. An unverified run can never reach `pass`.
 
 Mixed monorepos: scope `include` to the relevant subtree, or force `adapter: evm-foundry` when only

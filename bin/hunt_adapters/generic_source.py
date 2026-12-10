@@ -6,8 +6,11 @@ specific tool only when the generator's evidence needs it:
 
 * Foundry PoCs (`audit-tests/**/*.sol`) in a Foundry project -> the existing offline
   Foundry verifier;
-* a manifest-declared `build.verify_image` + `build.poc_command` -> that command inside
-  a networkless, resource-limited Podman container;
+* a manifest-declared `build.verify_image` and a matching Python, Rust, Go, or JavaScript
+  `audit-tests/` layout -> the corresponding fixed command in a networkless,
+  resource-limited Podman container;
+* a manifest-declared `build.verify_image` + `build.poc_command` -> that explicit
+  command in the same container;
 * otherwise the run is explicitly marked `unverified`: leads for human review only.
 """
 
@@ -37,10 +40,10 @@ GENERIC_SOURCE = AuditAdapter(
     poc_directory="audit-tests",
     build_commands=(),
     poc_commands=(),
-    balanced_skills=("hunt", "security-audit", "raptor-loop-hunt"),
-    deep_skills=("hunt", "security-audit", "raptor-loop-hunt", "x-ray", "define-goal", "goal-prompt"),
-    attack_worker_skills=("hunt", "raptor-loop-hunt", "security-audit"),
-    discovery_skills=("x-ray", "security-audit"),
+    balanced_skills=("hunt-source", "security-audit", "raptor-loop-hunt"),
+    deep_skills=("hunt-source", "security-audit", "raptor-loop-hunt", "x-ray", "define-goal", "goal-prompt"),
+    attack_worker_skills=("hunt-source", "raptor-loop-hunt", "security-audit"),
+    discovery_skills=("hunt-source", "x-ray", "security-audit"),
     terminology=(
         "entry points (public API, RPC/message handlers, parsers, CLI, network and consensus "
         "boundaries), trust boundaries, attacker-controlled input, state transitions, "

@@ -54,10 +54,10 @@ CHIA_NODE = AuditAdapter(
         "tools/py -m pytest audit-tests -x -q",
         "tools/py -m pytest chia/_tests/core -x -q -k 'not full_sync'",
     ),
-    balanced_skills=("hunt", "security-audit", "raptor-loop-hunt"),
-    deep_skills=("hunt", "security-audit", "raptor-loop-hunt", "x-ray", "define-goal", "goal-prompt"),
-    attack_worker_skills=("hunt", "raptor-loop-hunt", "security-audit"),
-    discovery_skills=("x-ray", "security-audit"),
+    balanced_skills=("hunt-source", "security-audit", "raptor-loop-hunt"),
+    deep_skills=("hunt-source", "security-audit", "raptor-loop-hunt", "x-ray", "define-goal", "goal-prompt"),
+    attack_worker_skills=("hunt-source", "raptor-loop-hunt", "security-audit"),
+    discovery_skills=("hunt-source", "x-ray", "security-audit"),
     terminology=(
         "Chia terminology: coins (UTXOs) with parent_coin_info/puzzle_hash/amount; "
         "CLVM puzzles and solutions; spend bundles and aggregated BLS signatures; "
