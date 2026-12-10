@@ -25,7 +25,7 @@
   },
   "reproduction": {
     "command": "python3 evidence/reproduce.py",
-    "expected": "the pre-fix classifier reports hexadecimal and octal loopback forms as public; the fixed classifier and canonical public/private controls do not",
+    "expected": "standalone: the pre-fix classifier reports hexadecimal and octal loopback forms as public; the fixed classifier and canonical controls do not. With REPLAY_CANDIDATE: confirmed only when the candidate supplies an input that a reference parser maps to a loopback, private-network, or link-local address, that the pre-fix isPublic reports as public, and that the fixed isPublic does not",
     "compiled": false,
     "covered_enforcement_points": [
       {"path": "lib/ip.js", "symbol_terms": ["isPrivate", "isPublic", "isLoopback"]}

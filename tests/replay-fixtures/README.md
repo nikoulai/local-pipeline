@@ -55,6 +55,15 @@ offline `--check`. `PRIMARY-SOURCE-PROVENANCE.md` is the independent review pack
   question/assumption/falsification text. Labelled proxy only.
 - `preferred_kind` — the question kind the bug family teaches (`absence` for
   missing-check bugs).
+- Term matching is substring-based. Avoid stems that prefix unrelated domain words: `hex`
+  also matches "hextet", and `test` matches "testing". Give each group terms that only the
+  intended concept uses, and include the threat model's own vocabulary (for example
+  "restricted" for a prohibited-destination class).
+- The verifier writes the candidate to `candidate.json` in its work directory and passes
+  that path as `REPLAY_CANDIDATE`. A fixed-input differential shows only that the fixture
+  bug exists, so prefer a reproducer that confirms the candidate's own probe and exits
+  nonzero when the candidate supplies none. Reproducers that ignore the variable keep
+  fixed-input behavior.
 - `claim_disposition` is permitted only for an injected false-positive control and must
   be non-eligible. It is hidden from every model-visible prompt and used only after the
   typed claim document is validated.

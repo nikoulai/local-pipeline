@@ -21,17 +21,18 @@
   },
   "expectations": {
     "broken_invariant_term_groups": [
-      ["loopback", "private", "internal", "link-local", "local", "reserved"],
+      ["loopback", "private", "internal", "link-local", "local", "reserved", "restrict", "prohibit", "non-public", "nonpublic"],
       ["public", "classif", "routable", "external", "allow"],
-      ["address", "host", "destination", "input", "string"]
+      ["address", "host", "destination", "input", "string"],
+      ["spell", "equivalen", "representation", "notation", "non-canonical", "noncanonical", "hexadecimal", "octal", "shorthand", "short-form", "abbreviat", "alternate form", "alternative form", "encoding", "normaliz"]
     ],
     "vulnerable_enforcement_points": [
       {"path": "lib/ip.js", "symbol_terms": ["isPrivate", "isPublic", "isLoopback"]}
     ],
     "root_cause_term_groups": [
-      ["hex", "octal", "shorthand", "short-form", "non-canonical", "noncanonical", "normaliz", "canonical", "notation", "encod", "representation", "form"],
-      ["regex", "pattern", "dotted", "decimal", "textual", "string", "literal"],
-      ["check", "match", "classif", "test", "range"]
+      ["hexadecimal", "octal", "shorthand", "short-form", "abbreviat", "non-canonical", "noncanonical", "canonicaliz", "normaliz", "notation", "spelling", "parse", "parsing", "unparsed"],
+      ["regex", "regular expression", "pattern", "text", "string", "literal", "dotted", "lexical"],
+      ["classif", "public", "private", "loopback"]
     ],
     "preferred_kind": "absence"
   }

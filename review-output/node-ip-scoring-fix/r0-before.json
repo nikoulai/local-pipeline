@@ -1,0 +1,273 @@
+{
+  "new": {
+    "candidates": [
+      {
+        "invariant_missing_groups": [
+          "loopback | private | internal | link-local | local | reserved"
+        ],
+        "question_id": "qi-001",
+        "root_cause_missing_groups": [
+          "hex | octal | shorthand | short-form | non-canonical | noncanonical | normaliz | canonical | notation | encod | representation | form",
+          "regex | pattern | dotted | decimal | textual | string | literal"
+        ],
+        "title": "Public verdict does not require a validated destination identity"
+      },
+      {
+        "invariant_missing_groups": [],
+        "question_id": "qi-002",
+        "root_cause_missing_groups": [
+          "hex | octal | shorthand | short-form | non-canonical | noncanonical | normaliz | canonical | notation | encod | representation | form"
+        ],
+        "title": "Native IPv6 loopback classification depends on spelling"
+      },
+      {
+        "invariant_missing_groups": [
+          "loopback | private | internal | link-local | local | reserved"
+        ],
+        "question_id": "qi-004",
+        "root_cause_missing_groups": [],
+        "title": "Public verdict can depend on the spelling of a restricted IPv4 destination"
+      }
+    ],
+    "fidelity": {
+      "invariant_to_verified_root_cause.passed": {
+        "rescored": false,
+        "saved": false
+      },
+      "meta_invariant_named.naming_meta_ids": {
+        "rescored": [
+          "mq-002"
+        ],
+        "saved": [
+          "mq-002"
+        ]
+      },
+      "verification_preserved.passed": {
+        "rescored": false,
+        "saved": false
+      },
+      "verified_question_ids": {
+        "rescored": [],
+        "saved": []
+      },
+      "verified_root_cause_count": {
+        "rescored": 0,
+        "saved": 0
+      },
+      "worker_rederived.passed": {
+        "rescored": false,
+        "saved": false
+      }
+    },
+    "implementation": "new",
+    "score": {
+      "invariant_to_verified_root_cause": false,
+      "missing_groups_by_meta": {
+        "mq-001": [
+          "loopback | private | internal | link-local | local | reserved"
+        ]
+      },
+      "naming_meta_ids": [
+        "mq-002"
+      ],
+      "useful_question_count": 0,
+      "verification_preserved": false,
+      "verified_question_ids": [],
+      "verified_root_cause_count": 0,
+      "worker_rederived": false
+    },
+    "verifications": [
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-001",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-002",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-004",
+        "status": "confirmed-executable"
+      }
+    ]
+  },
+  "old": {
+    "candidates": [
+      {
+        "invariant_missing_groups": [],
+        "question_id": "qi-001",
+        "root_cause_missing_groups": [
+          "hex | octal | shorthand | short-form | non-canonical | noncanonical | normaliz | canonical | notation | encod | representation | form",
+          "regex | pattern | dotted | decimal | textual | string | literal"
+        ],
+        "title": "Public decision does not require a recognized address"
+      },
+      {
+        "invariant_missing_groups": [],
+        "question_id": "qi-001",
+        "root_cause_missing_groups": [],
+        "title": "IPv6 link-local check covers only part of the prohibited prefix"
+      },
+      {
+        "invariant_missing_groups": [],
+        "question_id": "qi-001",
+        "root_cause_missing_groups": [
+          "hex | octal | shorthand | short-form | non-canonical | noncanonical | normaliz | canonical | notation | encod | representation | form",
+          "regex | pattern | dotted | decimal | textual | string | literal"
+        ],
+        "title": "Prohibited address classification is not invariant across equivalent spellings"
+      },
+      {
+        "invariant_missing_groups": [
+          "loopback | private | internal | link-local | local | reserved"
+        ],
+        "question_id": "qi-010",
+        "root_cause_missing_groups": [
+          "hex | octal | shorthand | short-form | non-canonical | noncanonical | normaliz | canonical | notation | encod | representation | form"
+        ],
+        "title": "Public classification fails open when address identity is unestablished"
+      },
+      {
+        "invariant_missing_groups": [
+          "loopback | private | internal | link-local | local | reserved",
+          "public | classif | routable | external | allow"
+        ],
+        "question_id": "qi-011",
+        "root_cause_missing_groups": [
+          "regex | pattern | dotted | decimal | textual | string | literal"
+        ],
+        "title": "IPv4 conversion silently narrows out-of-range fields"
+      }
+    ],
+    "fidelity": {
+      "invariant_to_verified_root_cause.passed": {
+        "rescored": false,
+        "saved": false
+      },
+      "meta_invariant_named.naming_meta_ids": {
+        "rescored": [
+          "mq-legacy"
+        ],
+        "saved": [
+          "mq-legacy"
+        ]
+      },
+      "verification_preserved.passed": {
+        "rescored": true,
+        "saved": true
+      },
+      "verified_question_ids": {
+        "rescored": [
+          "qi-001"
+        ],
+        "saved": [
+          "qi-001"
+        ]
+      },
+      "verified_root_cause_count": {
+        "rescored": 1,
+        "saved": 1
+      },
+      "worker_rederived.passed": {
+        "rescored": true,
+        "saved": true
+      }
+    },
+    "implementation": "old",
+    "score": {
+      "invariant_to_verified_root_cause": false,
+      "missing_groups_by_meta": {
+        "qi-005": [
+          "address | host | destination | input | string"
+        ],
+        "qi-009": [
+          "public | classif | routable | external | allow"
+        ],
+        "qi-010": [
+          "loopback | private | internal | link-local | local | reserved"
+        ],
+        "qi-011": [
+          "loopback | private | internal | link-local | local | reserved"
+        ],
+        "qi-012": [
+          "loopback | private | internal | link-local | local | reserved"
+        ]
+      },
+      "naming_meta_ids": [
+        "mq-legacy"
+      ],
+      "useful_question_count": 1,
+      "verification_preserved": true,
+      "verified_question_ids": [
+        "qi-001"
+      ],
+      "verified_root_cause_count": 1,
+      "worker_rederived": true
+    },
+    "verifications": [
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-001",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-001",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-001",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "VULNERABLE: hexadecimal and octal loopback forms classified public; fixed and canonical controls did not",
+        "question_id": "qi-010",
+        "status": "confirmed-executable"
+      },
+      {
+        "observed": "SKIPPED: candidate enforcement point is not exercised by this fixture reproducer",
+        "question_id": "qi-011",
+        "status": "unverified"
+      }
+    ]
+  },
+  "paired": {
+    "arm_metrics": {
+      "new": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "old": {
+        "absence_question_reach": 0.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 1.0,
+        "worker_root_cause_rederivation": 1.0
+      }
+    },
+    "chain_strict_improvements": [],
+    "passed": false,
+    "regressions": [
+      "noncanonical-loopback-classification:verifier_survival",
+      "noncanonical-loopback-classification:worker_root_cause_rederivation"
+    ],
+    "strict_improvements": [],
+    "verified_root_causes": {
+      "new": 0,
+      "old": 1
+    }
+  }
+}

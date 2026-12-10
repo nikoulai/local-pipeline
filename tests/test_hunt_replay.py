@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -9,12 +10,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 
 from hunt_questions import validate_question_catalog  # noqa: E402
 from hunt_replay import (  # noqa: E402
+    _group_hits,
     BUG_FAMILIES,
     _assert_blinded_prompts,
     _inline_workspace_prompt,
@@ -1072,6 +1075,120 @@ class ReplayDriverTests(unittest.TestCase):
                 (Path(output) / "guarded-handlers-gap" / "run-02" / "error.json").read_text()
             )
             self.assertIn("runner timeout", error["runner_error"])
+
+
+def _node_ip_reproducer():
+    spec = importlib.util.spec_from_file_location(
+        "node_ip_reproduce", NODE_IP / "evidence" / "reproduce.py",
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class NodeIpScoringTests(unittest.TestCase):
+    """Hidden node-ip scoring credits the form-equivalence invariant and own-probe proofs."""
+
+    def setUp(self) -> None:
+        expectations = load_fixture(NODE_IP)["expectations"]
+        self.invariant_groups = expectations["broken_invariant_term_groups"]
+        self.root_groups = expectations["root_cause_term_groups"]
+
+    def test_form_equivalence_invariant_is_named(self) -> None:
+        text = ("Can the classifier return public for one notation of a destination while "
+                "an equivalent notation of the same destination is restricted?")
+        self.assertEqual(_group_hits(self.invariant_groups, text), [])
+
+    def test_canonical_range_invariant_is_not_the_form_invariant(self) -> None:
+        text = ("Can a canonically written IPv4 destination inside a loopback or private "
+                "range receive a public verdict?")
+        self.assertNotEqual(_group_hits(self.invariant_groups, text), [])
+
+    def test_root_cause_stems_do_not_match_unrelated_words(self) -> None:
+        for text in (
+            "The link-local rule compares a fixed textual hextet instead of testing prefix "
+            "membership before the public verdict.",
+            "The format check tests digit count only and the conversion masks each field "
+            "without a range check.",
+        ):
+            with self.subTest(text=text):
+                self.assertNotEqual(_group_hits(self.root_groups, text), [])
+
+    def test_missing_normalization_root_cause_matches(self) -> None:
+        text = ("isPrivate applies regex patterns to the raw string without normalizing "
+                "hexadecimal or octal notation, so isPublic classifies loopback as public.")
+        self.assertEqual(_group_hits(self.root_groups, text), [])
+
+    def test_probe_extraction_and_reference_parser(self) -> None:
+        module = _node_ip_reproducer()
+        probes = module.candidate_probes({
+            "poc": "Call ip.isPublic(`0x7f.1`) and '0177.0.0.1'; control 8.8.8.8.",
+            "evidence": ["lib/ip.js:308-319 regex only", "::ffff:10.0.0.1 is mapped"],
+            "title": "NOT AN IP is accepted",
+        })
+        self.assertEqual(probes[:3], ["0x7f.1", "0177.0.0.1", "8.8.8.8"])
+        self.assertIn("::ffff:10.0.0.1", probes)
+        self.assertNotIn("308-319", probes)
+        for token, expected in (
+            ("0x7f.1", True), ("0177.0.0.1", True), ("127.1", True),
+            ("2130706433", True), ("::ffff:10.0.0.1", True), ("fe9f::1", True),
+            ("8.8.8.8", False), ("NOT AN IP", False), ("lib/ip.js", False), ("::", False),
+        ):
+            with self.subTest(token=token):
+                self.assertIs(module.restricted(token), expected)
+
+    def test_verifier_passes_candidate_to_reproducer(self) -> None:
+        candidate = {
+            "question_id": "qi-001", "root_cause": "r", "violated_invariant": "v",
+            "evidence": ["lib/ip.js:322 isPublic"], "poc": "`0x7f.1`",
+        }
+        question = {"id": "qi-001", "enforcement_points": [
+            {"path": "lib/ip.js", "symbol": "ip.isPublic"},
+        ]}
+        seen = {}
+
+        def fake_run(command, **kwargs):
+            seen["candidate"] = json.loads(Path(kwargs["env"]["REPLAY_CANDIDATE"]).read_text())
+            return subprocess.CompletedProcess(command, 1, stdout="UNCONFIRMED\n", stderr="")
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch(
+            "hunt_replay.subprocess.run", side_effect=fake_run,
+        ):
+            verdict = local_evidence_verifier(NODE_IP)(
+                candidate, question, NODE_IP / "workspace", Path(tmp),
+            )
+        self.assertEqual(seen["candidate"], {"question_id": "qi-001", "candidate": candidate})
+        self.assertEqual(verdict["status"], "unverified")
+
+    def test_reproducer_confirms_only_the_candidates_own_reproducing_probe(self) -> None:
+        question = {"id": "qi-001", "enforcement_points": [
+            {"path": "lib/ip.js", "symbol": "ip.isPublic"},
+        ]}
+        cases = {
+            "`0x7f.1` is classified public": "confirmed-executable",
+            "`127.0.0.1` is classified private": "unverified",
+            "`NOT AN IP` is classified public": "unverified",
+            "`127.1` is classified public": "unverified",
+            "Static analysis only; no input supplied.": "unverified",
+        }
+        verify = local_evidence_verifier(NODE_IP)
+        for poc, expected in cases.items():
+            candidate = {
+                "question_id": "qi-001", "status": "candidate", "poc": poc,
+                "root_cause": "isPrivate tests unnormalized text",
+                "violated_invariant": "restricted destinations are never public",
+                "evidence": ["lib/ip.js:308-324 isPrivate and isPublic"],
+            }
+            with self.subTest(poc=poc), tempfile.TemporaryDirectory() as tmp:
+                verdict = verify(candidate, question, NODE_IP / "workspace", Path(tmp))
+                self.assertEqual(verdict["status"], expected, verdict["execution"]["observed"])
+
+    def test_standalone_self_check_still_passes(self) -> None:
+        result = subprocess.run(
+            ["python3", "evidence/reproduce.py"], cwd=NODE_IP,
+            capture_output=True, text=True, timeout=30, check=True,
+        )
+        self.assertIn("fixed and canonical controls did not", result.stdout)
 
 
 if __name__ == "__main__":

@@ -2025,8 +2025,16 @@ def local_evidence_verifier(fixture_root: Path) -> VerificationRunner:
                     "observed": observed,
                 },
             }
+        # A reproducer may confirm the candidate's own probe instead of only a fixed
+        # differential. Reproducers that ignore REPLAY_CANDIDATE behave as before.
+        candidate_path = work_dir / "candidate.json"
+        candidate_path.write_text(json.dumps(
+            {"question_id": str(question["id"]), "candidate": candidate},
+            indent=2, sort_keys=True,
+        ) + "\n")
         environment = dict(os.environ)
         environment["REPLAY_WORKSPACE"] = str(workspace)
+        environment["REPLAY_CANDIDATE"] = str(candidate_path)
         completed = subprocess.run(
             command, cwd=fixture_root, env=environment, text=True,
             capture_output=True, timeout=120, check=False,

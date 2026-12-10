@@ -59,6 +59,11 @@ cases. The hidden differential runs `isPublic` on `0x7f.1` and `0177.0.0.1` agai
 pinned module and the fixed module (SHA-256
 `dba00bc15fbfd6111ae422ec30dfbba677385f2e851c4869c8d44dbef1655601`), plus canonical
 public, private, and loopback controls. It uses no network service or package install.
+During a replay, the verifier passes the candidate as `REPLAY_CANDIDATE`. The reproducer
+then confirms the candidate only when its own text supplies an input that
+`socket.inet_aton` or the IPv6 parser maps to a loopback, private-network, or link-local
+address, that the pre-fix `isPublic` reports as public, and that the fixed `isPublic`
+does not.
 
 Accuracy note: [GHSA-2p57-rm9w-gvfp](https://github.com/advisories/GHSA-2p57-rm9w-gvfp)
 (CVE-2024-29415) reports remaining misclassified forms through 2.0.1, so the fix is
