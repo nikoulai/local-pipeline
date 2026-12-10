@@ -214,6 +214,15 @@ class CookieReproducerLogicTests(unittest.TestCase):
         self.assertTrue(injected("path", "/; Secure", "sid=v; Path=/; Secure"))
         self.assertFalse(injected("path", "/a;", "sid=v; Path=/a;"))
 
+    def test_bare_delimiters_and_unknown_segments_are_not_injection(self) -> None:
+        injected = self.reproducer.injected
+        self.assertFalse(injected("name", ";", ";=v"))
+        self.assertFalse(injected("name", "=", "==v"))
+        self.assertFalse(injected("value", ";", "sid=;"))
+        self.assertFalse(injected("domain", ";", "sid=v; Domain=;"))
+        self.assertFalse(injected("path", "/;b", "sid=v; Path=/;b"))
+        self.assertTrue(injected("path", "/;max-age=0", "sid=v; Path=/;max-age=0"))
+
 
 @unittest.skipUnless(shutil.which("node"), "node is required for the cookie reproducer")
 class CookieReproducerExecutionTests(unittest.TestCase):
@@ -241,8 +250,19 @@ class CookieReproducerExecutionTests(unittest.TestCase):
         verdict = self.run_candidate(candidate)
         self.assertEqual(verdict["status"], "unverified")
 
+    def test_candidate_naming_only_the_delimiter_is_unconfirmed(self) -> None:
+        # MATCHING names `;` in its root cause and evidence but this candidate supplies
+        # no attack input; the bare delimiter alone must not confirm it.
+        candidate = dict(MATCHING, poc="Any name, Domain, or Path containing `;` is accepted.")
+        verdict = self.run_candidate(candidate)
+        self.assertEqual(verdict["status"], "unverified")
+        self.assertIn("injects structure", verdict["execution"]["observed"])
+
     def test_candidate_without_probe_is_unconfirmed(self) -> None:
-        candidate = dict(MATCHING, poc="No literal input.", root_cause="Validation is weak.")
+        candidate = dict(
+            MATCHING, poc="No literal input.", root_cause="Validation is weak.",
+            evidence=["index.js:149-154 serialize appends Path after the field-content check."],
+        )
         verdict = self.run_candidate(candidate)
         self.assertEqual(verdict["status"], "unverified")
         self.assertIn("supplies no quoted input", verdict["execution"]["observed"])

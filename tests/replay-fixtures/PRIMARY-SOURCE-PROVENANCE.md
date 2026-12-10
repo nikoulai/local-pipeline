@@ -92,8 +92,9 @@ delimiters against the pinned module and the fixed module (SHA-256
 controls. It uses no network service or package install. During a replay, the verifier
 passes the candidate as `REPLAY_CANDIDATE`. The reproducer then confirms the candidate only
 when one of its own quoted literals, in one of those four roles, makes the pre-fix
-`serialize` emit a different cookie name or an extra attribute and makes the fixed
-`serialize` throw.
+`serialize` emit a different non-empty cookie name or an extra recognized cookie attribute
+(Expires, Max-Age, Domain, Path, Secure, HttpOnly, SameSite, Partitioned, or Priority) and
+makes the fixed `serialize` throw. A bare delimiter such as `;` is not an attack input.
 
 Accuracy note: the advisory title names the cookie name, Path, and Domain. The cited fix
 also narrows the value check, which matters only when an application replaces the default

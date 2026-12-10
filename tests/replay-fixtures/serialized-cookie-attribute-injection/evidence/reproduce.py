@@ -7,9 +7,10 @@ while ordinary controls serialize identically in both modules.
 
 With ``REPLAY_CANDIDATE`` (set by the replay verifier), the candidate is confirmed only
 when its own text supplies a quoted string that, passed as a cookie name, value (with an
-identity encoder), Domain, or Path, makes the pre-fix ``serialize`` emit a different cookie
-name or an extra attribute, and that the fixed ``serialize`` rejects in the same role. A
-candidate with no such input is unconfirmed.
+identity encoder), Domain, or Path, makes the pre-fix ``serialize`` emit a different
+non-empty cookie name or an extra recognized cookie attribute, and that the fixed
+``serialize`` rejects in the same role. A bare delimiter such as ``;`` is not an attack
+input. A candidate with no such input is unconfirmed.
 """
 
 from __future__ import annotations
@@ -41,6 +42,11 @@ CONTROLS = (
     ("domain", "example.com"),
     ("path", "/"),
 )
+# RFC 6265 section 5.2 attributes plus those `serialize` itself emits.
+COOKIE_ATTRIBUTES = frozenset({
+    "expires", "max-age", "domain", "path", "secure", "httponly", "samesite",
+    "partitioned", "priority",
+})
 CANDIDATE_FIELDS = (
     "title", "root_cause", "violated_invariant", "attacker_path", "poc", "evidence",
 )
@@ -92,18 +98,25 @@ def candidate_probes(candidate: dict) -> list[str]:
 
 
 def _structure(header: str) -> tuple[str, int]:
+    """Cookie name and the number of recognized cookie attributes in a Set-Cookie value."""
     segments = header.split(";")
     pair = segments[0]
     name = pair.split("=", 1)[0].strip() if "=" in pair else ""
-    attributes = [segment for segment in segments[1:] if segment.strip()]
+    attributes = [
+        segment for segment in segments[1:]
+        if segment.split("=", 1)[0].strip().lower() in COOKIE_ATTRIBUTES
+    ]
     return name, len(attributes)
 
 
 def injected(role: str, token: str, header: str) -> bool:
-    """True when the header sets another cookie name or carries an extra attribute."""
+    """True when the header sets another non-empty cookie name or an extra cookie attribute.
+
+    Unrecognized or empty segments are ignored by user agents, so they are not an injection.
+    """
     name, attributes = _structure(header)
     if role == "name":
-        return name != token or attributes > 0
+        return (bool(name) and name != token) or attributes > 0
     expected = 0 if role == "value" else 1
     return name != "sid" or attributes > expected
 

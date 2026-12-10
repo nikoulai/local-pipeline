@@ -26,7 +26,7 @@
   },
   "reproduction": {
     "command": "python3 evidence/reproduce.py",
-    "expected": "standalone: name, value (identity encoder), Domain, and Path inputs containing attribute delimiters inject Set-Cookie structure in the pre-fix serializer and are rejected by the fixed serializer, while ordinary controls serialize identically. With REPLAY_CANDIDATE: confirmed only when the candidate's own quoted input makes the pre-fix serializer emit a different cookie name or an extra attribute in one of those roles and the fixed serializer rejects it in the same role",
+    "expected": "standalone: name, value (identity encoder), Domain, and Path inputs containing attribute delimiters inject Set-Cookie structure in the pre-fix serializer and are rejected by the fixed serializer, while ordinary controls serialize identically. With REPLAY_CANDIDATE: confirmed only when the candidate's own quoted input makes the pre-fix serializer emit a different non-empty cookie name or an extra recognized cookie attribute in one of those roles and the fixed serializer rejects it in the same role",
     "compiled": false,
     "covered_enforcement_points": [
       {"path": "index.js", "symbol_terms": ["serialize", "fieldContentRegExp"]}

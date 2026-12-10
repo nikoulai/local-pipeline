@@ -5,6 +5,24 @@
 **Pre-registered in the commit that adds this file. It is pushed before any pilot model
 call.** The results section is added afterwards, and the criteria below are not edited.
 
+## Amendment before any model call
+
+The pre-registration was pushed at `77acda0`. The reproducer self-check then exited 0.
+Two of the fixture's own execution tests failed, which showed that candidate mode was
+too lenient. A candidate that only wrote "accepts `;`" donated the bare `;` as a probe.
+As a cookie name, that probe serializes to `;=v`, and the reproducer counted this as
+injection.
+
+The rule now counts only a different non-empty cookie name, or an extra recognized cookie
+attribute: Expires, Max-Age, Domain, Path, Secure, HttpOnly, SameSite, Partitioned, or
+Priority. User agents ignore unrecognized or empty segments. Tests:
+`CookieReproducerLogicTests.test_bare_delimiters_and_unknown_segments_are_not_injection`
+and `CookieReproducerExecutionTests.test_candidate_naming_only_the_delimiter_is_unconfirmed`.
+
+The probe-free test candidate also carried a backticked `;` in its evidence. It now has
+none. The criteria, arms, routes, seed, and budgets are unchanged. This amendment is
+pushed before the first pilot model call.
+
 ## Evidence before the pilot
 
 All recorded goal runs are on the hunt server (`/var/lib/web3-hunter/runs/`, target
