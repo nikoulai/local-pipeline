@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "goals": [
+    {
+      "id": "goal-001",
+      "rank": 1,
+      "title": "Successful serialization adds an unrequested attribute",
+      "fatality": "authority_failure",
+      "asset": {
+        "name": "Application-selected Set-Cookie attribute set",
+        "security_property": "Only the application determines which attributes appear in a successfully serialized header.",
+        "surface_refs": ["surface-001"]
+      },
+      "outcome": "The serializer returns a Set-Cookie value with the intended cookie-pair and an additional attribute the application did not request.",
+      "impact": "The application loses control over the attributes attached to its cookie, violating the guarantee that serialization preserves its attribute choices.",
+      "attacker": "The application explicitly supplies a request-influenced Domain or Path string while keeping the cookie-pair and all other attribute choices fixed.",
+      "surface_refs": ["surface-001"],
+      "meta_question_refs": ["mq-002"],
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "reason": "Decides whether to reject the supplied Domain or Path and constructs the returned attribute list. The accepted map marks the only mapped surface, surface-001, noncritical; neither candidate has an accepted critical binding unless the controller updates that designation."
+        }
+      ],
+      "invariants": [
+        "Each explicitly supplied Domain or Path string is represented faithfully as one valid attribute of its requested kind or rejected; it cannot add an unrequested attribute."
+      ]
+    },
+    {
+      "id": "goal-002",
+      "rank": 2,
+      "title": "Successful serialization loses the requested cookie identity",
+      "fatality": "validity_failure",
+      "asset": {
+        "name": "Serialized cookie identity",
+        "security_property": "The returned cookie-pair identifies the application-supplied name as one valid, unchanged token.",
+        "surface_refs": ["surface-001"]
+      },
+      "outcome": "The serializer returns a Set-Cookie value whose leading cookie-pair does not identify the application-supplied name as exactly one valid, nonempty token, with the encoded value and attributes otherwise valid and unchanged.",
+      "impact": "A successful return no longer guarantees that the header represents the one cookie the application named.",
+      "attacker": "The application passes a request-influenced string as the cookie name while keeping a valid encoded value and attribute set fixed.",
+      "surface_refs": ["surface-001"],
+      "meta_question_refs": ["mq-001"],
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "reason": "Accepts or rejects the supplied name and constructs the leading cookie-pair."
+        }
+      ],
+      "invariants": [
+        "Every successful serialization begins with one valid cookie-pair whose nonempty name token exactly matches the supplied name."
+      ]
+    }
+  ]
+}

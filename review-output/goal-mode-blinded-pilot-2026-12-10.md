@@ -195,3 +195,115 @@ improvement.
 Every goal-mode failure and every validation correction is diagnosed from raw
 artifacts. Only the change that evidence supports is made, with direct tests. If no
 goal-mode failure occurs, goal mode is not changed, and the results say so.
+
+## Results (added after the pilot; criteria above unchanged)
+
+**Verdict: FAIL.** G1 does not hold, and the goal lane never executed. The cause is in
+the replay harness's seeded inputs, not in the goal architect or critic (see Diagnosis).
+The criteria reserve INVALID for harness failures *unrelated* to goal mode. This defect
+blocks goal generation specifically, so the trial is reported as FAIL.
+
+Run: `5133f00`, 2026-12-10 21:16:42Z to 21:29:49Z, exit 1. Raw receipts are in
+`review-output/receipts/goal-pilot-20261210/`, listed in
+`review-output/receipts/goal-pilot-20261210.sha256` (252 files).
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| G1 | **Fail** | The goal architect returned `{"schema_version": 2, "goals": []}`. Its one validation correction returned 2 goals bound to `surface-001`, which is `critical=false`, and was rejected: "goals[0] references an unknown or noncritical surface". The goal critic never ran. |
+| G2 | **Fail** (not reached) | 0 generator turns, 0 judge verdicts. |
+| G3 | Holds for every prompt that ran | The harness blinding asserts passed. An independent scan of 32 prompt files found no hidden metadata. The goal-lane Codex log check is vacuous: no goal-lane log exists. |
+| G4 | Holds | Seed 10001 and digest `0d73b023…` for both arms. All 30 phase-receipt files record `codex` / `openai` / `gpt-6.2-sol`; this count includes the candidate arm's copy of the baseline trial. Both arms have a question-lane budget of 5. The goal lane was configured as 1 lane × 4 turns but did not start. |
+
+### Reported figures
+
+- **Executed lanes.** Question lanes: 5 of 5 in both arms (the candidate arm reuses the
+  baseline trial). Goal lane: 0 of 1.
+- **Validation failures, question program.**
+  - The critic rejected twice and passed on `critic_final_2`. Round 1 raised 1 issue and
+    1 omission: the encoded value must stay inside the value field (attacker path:
+    request-derived value → `serialize` → a delimiter-preserving encoder). Round 2
+    raised 2 issues: empty Domain/Path skip validation, and the value grammar is broader
+    than RFC 6265.
+  - Lane `vb-001` failed on all three attempts (initial plus two corrections). The
+    Codex event log shows OpenAI's safety filter: "This content was flagged for possible
+    cybersecurity risk". The runner reported this only as "codex turn produced no final
+    response".
+- **Validation failures, goal program.** 1 architect validation correction, which failed
+  (terminal). 0 critic verdicts, 0 revisions, 0 lane-contract corrections.
+- **Goal outcome.** Not run. The production goal gate (`done`) would not pass. Production
+  source was not modified, because the lane never started.
+- **Verified reproductions.** 0 `confirmed-executable` receipts from the question lanes;
+  the goal lane is n/a. Goal chain: no.
+  - All 3 lane verifications crashed before judging their candidates. `--output` was
+    relative, and the reproducer runs from the fixture root, so `REPLAY_CANDIDATE` did
+    not resolve there (`FileNotFoundError`).
+  - A labeled post-hoc re-run with the fixed verifier made no model calls
+    (`review-output/receipts/goal-pilot-20261210-post-hoc-reverification.json`). It also
+    gives 0. None of `qi-001`, `qi-005`, or `qi-009` supplied a quoted input containing
+    `;` or `=`, and all three POCs say no exploit input was provided.
+- **Elapsed time and tokens.**
+
+  | | Elapsed | Tokens |
+  |---|---:|---:|
+  | Question trial | 657.7 s | 2,248,748 |
+  | Goal work | 128.8 s | 707,753 |
+  | Combined candidate arm | 786.5 s | 2,956,501 |
+  | Wall clock | 13 min 7 s | — |
+
+- **Yield rates.**
+  - Question lanes executed: 0 useful questions of 12 generated, 0.000 verified root
+    causes per pipeline hour. The verification crash above qualifies this figure; the
+    post-hoc re-run agrees.
+  - Goal lane: **unavailable**, because execution never started.
+- **Harness gate (reported only).** FAIL, with no strict improvement and no regression.
+
+### Diagnosis from raw artifacts
+
+1. **Why the goal architect failed.** The question catalog's `surface_map` had one entry:
+   `surface-001`, `index.js`, `critical=false`, meta refs `mq-001`…`mq-003`.
+   - `validate_goal_document` accepts only critical surfaces, so no goal could satisfy
+     the contract. The architect's first answer, an empty `goals` list, was correct.
+   - The correction then forced a binding to the only surface, which is noncritical.
+   - The two corrected goals were on target. One was "Successful serialization adds an
+     unrequested attribute" (`mq-002`, `index.js:serialize`). Whether they would pass
+     the critic is unknown.
+2. **Why no surface was critical.** `derive_mapped_surfaces` makes a surface critical
+   only from an exact backticked reference in `THREAT_MODEL.md`. The replay harness
+   seeded `THREAT_MODEL.md` with the fixture's prose context and no file reference;
+   paths appeared only in `COMPONENTS.md`, which is noncritical by design.
+   - All 9 fixtures are affected. The preserved node-ip catalogs also show 0 critical
+     surfaces of 1, so the question program's critical-coverage gate was vacuous in
+     that pilot too.
+   - All 19 catalogs on the server have 3–59 critical surfaces, because production
+     threat models name their source. This defect is replay-only.
+3. **Goal-mode gap shown by the same trace.** `GoalProgram` sent an unsatisfiable task to
+   the model twice (707,753 tokens). The final error named a symptom, not the cause.
+
+### Change made (`2ee9a39`)
+
+- `prepare_workspace` now lists every in-scope path under "Security-critical in-scope
+  source" in the seeded `THREAT_MODEL.md`.
+  - Test: `FixtureTests.test_seeded_threat_model_makes_every_scope_path_critical` covers
+    all 9 fixtures.
+- `GoalProgram.generate` now refuses a catalog with no critical surface × meta-invariant
+  cell before any model call.
+  - Test: `GoalProgramTests.test_catalog_without_critical_cell_stops_before_any_model_call`.
+  - Production behavior is unchanged whenever such a cell exists. Without one,
+    validation could never pass anyway.
+- `local_evidence_verifier` passes absolute `REPLAY_CANDIDATE` and `REPLAY_WORKSPACE`
+  paths.
+  - Test: `CookieReproducerExecutionTests.test_relative_work_dir_still_reaches_the_reproducer`.
+
+Each test fails on the previous code with this pilot's own error. The full suite passes
+(285 tests). `py_compile`, `bash -n`, `git diff --check`, and the source-pin check also
+pass.
+
+The goal architect and critic prompts and rules were not changed; nothing in the trace
+implicates them. The Codex runner's misleading message for provider safety refusals
+was not changed either, because it is outside goal mode.
+
+**Consequence for earlier replay results.** Pilots before `2ee9a39` ran with zero
+critical surfaces. Their question-program coverage gates were vacuous, and their input
+digests are not comparable with later runs. Goal mode on this harness is still
+unmeasured. A re-run needs its own pre-registration on a fixture this pilot has not
+touched.

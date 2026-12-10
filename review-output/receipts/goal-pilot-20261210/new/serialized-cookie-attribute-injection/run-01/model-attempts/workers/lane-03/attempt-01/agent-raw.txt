@@ -1,0 +1,73 @@
+{
+  "pass": "initial",
+  "summary": "qi-005 survives source review: the Domain branch checks generic HTTP field content, not whether the supplied string stays within one Set-Cookie attribute. Add Domain-specific validation before appending it.",
+  "source_examined": [
+    "index.js:serialize",
+    "index.js:fieldContentRegExp",
+    "audit-output/QUESTIONS.md:16",
+    "audit-output/QUESTIONS.md:71"
+  ],
+  "tested_mechanisms": [
+    "Domain branch admission",
+    "Domain delimiter exclusion",
+    "encoder scope",
+    "post-append header validation"
+  ],
+  "assumptions_preconditions": [
+    "The application passes a caller-influenced string as opt.domain and controls the encoder and remaining attributes.",
+    "This review evaluates the library's returned string, not any downstream client or deployment behavior."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Application-selected encoder confines Domain text",
+      "blocking_evidence": "index.js:123 The encoder receives only the cookie-pair value, not opt.domain."
+    },
+    {
+      "mechanism": "Later attribute branches validate the assembled header",
+      "blocking_evidence": "index.js:149-221 Later branches handle their own options and return the assembled string without checking attribute boundaries."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-005",
+      "assumption_id": "as-004",
+      "title": "Domain validation does not enforce a single attribute boundary",
+      "status": "lead",
+      "root_cause": "The Domain branch uses a generic field-content regex that admits the attribute delimiter, then appends the original string without a Domain-specific grammar check.",
+      "attacker_path": "A caller-influenced Domain string reaches opt.domain and is copied into the serialized attribute list after the generic field-content check. No encoder or other option control is needed.",
+      "violated_invariant": "serialize must return a Set-Cookie string only if every explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of its requested kind without changing any other application-selected attribute. Otherwise, serialize must reject the input.",
+      "evidence": [
+        "index.js:33 The generic field-content regex includes semicolon, the cookie attribute delimiter.",
+        "index.js:141-147 A truthy Domain is tested only against the generic regex, then appended unchanged.",
+        "index.js:149-221 Subsequent branches append their own attributes and return the string without revalidating the Domain field or attribute list."
+      ],
+      "poc": "No exploit reproduction provided. Suggested benign control: serialize with an ordinary hostname and an explicit application-selected Path, then check that the resulting Domain and Path fields each match their supplied values."
+    }
+  ],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "Static review only; no runtime or client behavior was tested."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-005",
+      "assumption_id": "as-004",
+      "source_locations": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp",
+          "lines": "25-33"
+        },
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "lines": "111-222"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Checked whether the Domain branch, regex, encoder, or later option handling confined Domain text to one attribute. The regex admits semicolon, the encoder never sees Domain, the append preserves the original text, and the return does not revalidate it.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

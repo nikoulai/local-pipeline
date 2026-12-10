@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "verdict": "fail",
+  "issues": [
+    {
+      "code": "uncovered_boundary",
+      "question_id": "mq-002",
+      "reason": "The invariant applies only to emitted scope attributes. In index.js, serialize skips an explicitly supplied empty Domain or Path before validation. Its invariant can therefore hold even when serialization succeeds without a requested attribute."
+    },
+    {
+      "code": "uncovered_boundary",
+      "question_id": "mq-003",
+      "reason": "Confinement to the value field does not ensure a valid cookie value. In index.js, serialize checks encoder output with fieldContentRegExp, which permits characters such as internal spaces in an unquoted value. The cookie-pair can be invalid without any text crossing into the attribute list."
+    }
+  ],
+  "omitted_invariants": []
+}

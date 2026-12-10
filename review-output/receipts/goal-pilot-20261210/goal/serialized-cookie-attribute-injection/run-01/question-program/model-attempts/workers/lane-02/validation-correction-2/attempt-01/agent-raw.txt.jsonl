@@ -1,0 +1,14 @@
+Reading prompt from stdin...
+{"type":"thread.started","thread_id":"01a261d7-a325-7453-a73d-7302926340fa"}
+2026-12-10T21:24:12.038749Z ERROR codex_api::endpoint::responses_websocket: failed to connect to Responses WebSocket stage=Unknown
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"skipping prompt hook in /Users/nikos/.codex/plugins/cache/trailofbits/fp-check/1.0.5/hooks/hooks.json: prompt hooks are not supported yet"}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"skipping prompt hook in /Users/nikos/.codex/plugins/cache/trailofbits/fp-check/1.0.5/hooks/hooks.json: prompt hooks are not supported yet"}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Configured service tier `priority` is not advertised as supported for model `gpt-6.2-sol` and will be omitted from requests."}}
+{"type":"item.completed","item":{"id":"item_3","type":"error","message":"Model metadata for `gpt-6.2-sol` not found. Defaulting to fallback metadata; this can degrade performance and cause issues."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_4","type":"error","message":"Exceeded skills context budget. All skill descriptions were removed and 26 additional skills were not included in the model-visible skills list."}}
+{"type":"item.completed","item":{"id":"item_5","type":"agent_message","text":"I’ll reread the catalog entry and serializer for a defensive source review."}}
+{"type":"item.started","item":{"id":"item_6","type":"mcp_tool_call","server":"context-mode","tool":"ctx_resume","arguments":{},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_6","type":"mcp_tool_call","server":"context-mode","tool":"ctx_resume","arguments":{},"result":{"content":[{"type":"text","text":"<context_mode_state session=\"01a261d7-a325-7453-a73d-7302926340fa\" upto=\"1\">\nnow: You are a fresh, independent security attack worker. Analyze only this one\nmore: ctx_search(queries:[], scope:\"session\")\n</context_mode_state>"}],"_meta":{"io.modelcontextprotocol/serverInfo":{"name":"context-mode","version":"dev"}},"structured_content":null},"error":null,"status":"completed"}}
+{"type":"error","message":"This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. Otherwise, confirm that the access_programs.cyber parameter is set to the appropriate tier, and note that some cybersecurity requests are still limited, even when Daybreak is on."}
+{"type":"turn.failed","error":{"message":"This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. Otherwise, confirm that the access_programs.cyber parameter is set to the appropriate tier, and note that some cybersecurity requests are still limited, even when Daybreak is on."}}

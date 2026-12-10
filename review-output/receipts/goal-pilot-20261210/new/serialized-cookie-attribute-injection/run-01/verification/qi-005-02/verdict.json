@@ -1,0 +1,17 @@
+{
+  "evidence": [
+    "index.js:33 The generic field-content regex includes semicolon, the cookie attribute delimiter.",
+    "index.js:141-147 A truthy Domain is tested only against the generic regex, then appended unchanged.",
+    "index.js:149-221 Subsequent branches append their own attributes and return the string without revalidating the Domain field or attribute list."
+  ],
+  "execution": {
+    "command": "python3 evidence/reproduce.py",
+    "exit_code": 1,
+    "observed": "Traceback (most recent call last):\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 207, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 202, in main\n    return confirm_candidate(Path(candidate))\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 176, in confirm_candidate\n    document = json.loads(path.read_text())\n                          ~~~~~~~~~~~~~~^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 787, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 771, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'replay-output-goal-pilot-20261210/new/serialized-cookie-attribute-injection/run-01/verification/qi-005-02/candidate.json'"
+  },
+  "question_id": "qi-005",
+  "root_cause": "The Domain branch uses a generic field-content regex that admits the attribute delimiter, then appends the original string without a Domain-specific grammar check.",
+  "schema_version": 1,
+  "status": "unverified",
+  "violated_invariant": "serialize must return a Set-Cookie string only if every explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of its requested kind without changing any other application-selected attribute. Otherwise, serialize must reject the input."
+}

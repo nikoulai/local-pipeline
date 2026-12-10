@@ -1,0 +1,525 @@
+{
+  "assumptions": [
+    {
+      "id": "as-001",
+      "mechanism_id": "serialize.name.token.grammar",
+      "meta_question_ref": "mq-001",
+      "statement": "The name check requires every character of the supplied name to belong to the cookie-name token grammar before the name is appended unchanged."
+    },
+    {
+      "id": "as-002",
+      "mechanism_id": "serialize.name.nonempty",
+      "meta_question_ref": "mq-001",
+      "statement": "The name check rejects a zero-length string before constructing the cookie-pair."
+    },
+    {
+      "id": "as-003",
+      "mechanism_id": "serialize.attribute.explicit.presence",
+      "meta_question_ref": "mq-002",
+      "statement": "Attribute presence is determined independently of string truthiness, so an explicitly supplied empty Domain or Path is represented validly or rejected rather than treated as absent."
+    },
+    {
+      "id": "as-004",
+      "mechanism_id": "serialize.attribute.field.isolation",
+      "meta_question_ref": "mq-002",
+      "statement": "Each emitted Domain or Path value stays within its own attribute field and cannot create or alter another attribute."
+    },
+    {
+      "id": "as-005",
+      "mechanism_id": "serialize.domain.syntax",
+      "meta_question_ref": "mq-002",
+      "statement": "A nonempty Domain string satisfies Domain-specific syntax before it is appended, even when it contains no attribute delimiter."
+    },
+    {
+      "id": "as-006",
+      "mechanism_id": "serialize.path.syntax",
+      "meta_question_ref": "mq-002",
+      "statement": "A nonempty Path string satisfies Path-specific character constraints before it is appended, even when it contains no attribute delimiter."
+    },
+    {
+      "id": "as-007",
+      "mechanism_id": "serialize.value.wire.grammar",
+      "meta_question_ref": "mq-003",
+      "statement": "The rendered value satisfies cookie-value grammar for the application's fixed encoder, including on branches that skip the post-encoding check."
+    },
+    {
+      "id": "as-008",
+      "mechanism_id": "serialize.value.field.isolation",
+      "meta_question_ref": "mq-003",
+      "statement": "The rendered value cannot introduce an attribute boundary before the serializer appends application-selected attributes."
+    },
+    {
+      "id": "as-009",
+      "mechanism_id": "serialize.default.encoder.output.closure",
+      "meta_question_ref": "mq-003",
+      "statement": "The default encoder either returns text within the allowed unquoted cookie-value alphabet or throws before the cookie-pair is constructed."
+    }
+  ],
+  "attacker_model": {
+    "capabilities": [
+      "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+    ],
+    "non_capabilities": [
+      "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+    ]
+  },
+  "deferred": [],
+  "profile": "balanced",
+  "project_type": "JavaScript library for parsing HTTP Cookie headers and serializing Set-Cookie response values",
+  "protocol_breaking_questions": [
+    {
+      "id": "mq-001",
+      "invariant": "Every successful serialization starts with a valid cookie-pair whose name is exactly the application-supplied name as one nonempty cookie-name token.",
+      "question": "Can a request-derived name pass the serializer's field-content check even though it cannot form one valid, unchanged cookie-name token in the returned cookie-pair?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ]
+    },
+    {
+      "id": "mq-002",
+      "invariant": "Serialization succeeds only if each explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of the requested kind without changing any other attribute; otherwise it rejects the input.",
+      "question": "Do the presence checks and validation for Domain and Path ensure that every explicitly supplied string is represented faithfully or rejected, rather than silently omitted or interpreted as a change to the requested attributes?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ]
+    },
+    {
+      "id": "mq-003",
+      "invariant": "On successful serialization, the encoder's output is one syntactically valid cookie value and remains entirely within the named cookie's value field.",
+      "question": "With the application's encoder choice fixed, does the serializer reject encoded output from a request-derived value if it violates cookie-value grammar, even when it does not cross into the attribute list?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "path": "index.js",
+          "symbol": "encode"
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "assumption_id": "as-001",
+      "assumption_under_test": "The name check requires every character of the supplied name to belong to the cookie-name token grammar before the name is appended unchanged.",
+      "attacker_path": "Supply a request-derived name string; the application retains its chosen value encoder and attribute configuration.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Validates the name and then appends it before the cookie-pair delimiter.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Defines the accepted character set used by the name check.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Trace the name guard to cookie-pair construction and compare the admitted character set to the cookie-name token alphabet."
+      ],
+      "falsification_test": "Show a token-specific predicate or prove that the name checks admit only cookie-name token characters before concatenation.",
+      "history_basis": [],
+      "id": "qi-001",
+      "meta_question_ref": "mq-001",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is a cookie-name token grammar check absent before serialize appends the supplied name to the cookie-pair?",
+      "question_kind": "absence",
+      "security_property": "A successful serialization preserves the supplied name as exactly one cookie-name token.",
+      "slice": "Serializer name validation to cookie-pair construction",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-002",
+      "assumption_under_test": "The name check rejects a zero-length string before constructing the cookie-pair.",
+      "attacker_path": "Influence the supplied name string to have zero length, without changing the encoder or options.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The one-or-more quantifier is the explicit nonempty constraint.",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "path": "index.js",
+          "reason": "The failed name check must stop execution before pair construction.",
+          "symbol": "serialize"
+        }
+      ],
+      "evidence_required": [
+        "Trace the length-zero case through the name guard and its error branch."
+      ],
+      "falsification_test": "Show that a zero-length primitive string cannot match the quantifier and that the throw precedes construction.",
+      "history_basis": [],
+      "id": "qi-002",
+      "meta_question_ref": "mq-001",
+      "parent_id": "qi-001",
+      "priority": "medium",
+      "question": "How does the constrained attacker make the nonempty-name property fail at fieldContentRegExp when the application passes a zero-length name string to serialize?",
+      "question_kind": "bypass",
+      "security_property": "No cookie-pair is constructed with an empty name.",
+      "slice": "Nonempty-name check on the direct serializer call",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-003",
+      "assumption_under_test": "Attribute presence is determined independently of string truthiness, so an explicitly supplied empty Domain or Path is represented validly or rejected rather than treated as absent.",
+      "attacker_path": "Influence the Domain string supplied by the application, not the application's other attribute choices.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The Domain branch determines both whether validation runs and whether the attribute is emitted.",
+          "symbol": "serialize"
+        }
+      ],
+      "evidence_required": [
+        "Trace the absent and explicitly empty Domain cases through the option branch to throw, emission, or return."
+      ],
+      "falsification_test": "Show a presence-aware guard or equivalent relation that validly represents or rejects an explicitly empty Domain.",
+      "history_basis": [],
+      "id": "qi-003",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is handling that distinguishes an explicitly empty Domain from an absent Domain missing before serialize can return the header?",
+      "question_kind": "absence",
+      "security_property": "An explicitly supplied Domain string cannot be silently omitted.",
+      "slice": "Domain option presence to attribute emission",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-003",
+      "assumption_under_test": "Attribute presence is determined independently of string truthiness, so an explicitly supplied empty Domain or Path is represented validly or rejected rather than treated as absent.",
+      "attacker_path": "Influence the Path string supplied by the application, not the application's other attribute choices.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The Path branch determines both whether validation runs and whether the attribute is emitted.",
+          "symbol": "serialize"
+        }
+      ],
+      "evidence_required": [
+        "Trace the absent and explicitly empty Path cases through the option branch to throw, emission, or return."
+      ],
+      "falsification_test": "Show a presence-aware guard or equivalent relation that validly represents or rejects an explicitly empty Path.",
+      "history_basis": [],
+      "id": "qi-004",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is handling that distinguishes an explicitly empty Path from an absent Path missing before serialize can return the header?",
+      "question_kind": "absence",
+      "security_property": "An explicitly supplied Path string cannot be silently omitted.",
+      "slice": "Path option presence to attribute emission",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-004",
+      "assumption_under_test": "Each emitted Domain or Path value stays within its own attribute field and cannot create or alter another attribute.",
+      "attacker_path": "Influence the supplied Domain string while the application keeps control of the remaining attributes.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Appends Domain into the same string as the other attributes.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Its admitted character set determines whether the Domain check enforces field isolation.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Trace every check and transformation of Domain text before its append; determine whether the accepted syntax excludes attribute boundaries."
+      ],
+      "falsification_test": "Show a Domain-specific guard or source-proven equivalent that confines the appended text to one attribute.",
+      "history_basis": [],
+      "id": "qi-005",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is a guard that confines Domain text to one attribute absent before serialize appends the Domain value?",
+      "question_kind": "absence",
+      "security_property": "Domain text cannot change the boundaries of the application-selected attribute list.",
+      "slice": "Domain string to attribute-list boundary",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-004",
+      "assumption_under_test": "Each emitted Domain or Path value stays within its own attribute field and cannot create or alter another attribute.",
+      "attacker_path": "Influence the supplied Path string while the application keeps control of the remaining attributes.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Appends Path into the same string as the other attributes.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Its admitted character set determines whether the Path check enforces field isolation.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Trace every check and transformation of Path text before its append; determine whether the accepted syntax excludes attribute boundaries."
+      ],
+      "falsification_test": "Show a Path-specific guard or source-proven equivalent that confines the appended text to one attribute.",
+      "history_basis": [],
+      "id": "qi-006",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is a guard that confines Path text to one attribute absent before serialize appends the Path value?",
+      "question_kind": "absence",
+      "security_property": "Path text cannot change the boundaries of the application-selected attribute list.",
+      "slice": "Path string to attribute-list boundary",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-005",
+      "assumption_under_test": "A nonempty Domain string satisfies Domain-specific syntax before it is appended, even when it contains no attribute delimiter.",
+      "attacker_path": "Influence the supplied Domain text without changing its presence or choosing other attributes.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The Domain branch is the local validity decision before emission.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "The shared character predicate can be compared with Domain-specific syntax.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Compare the Domain branch's accepted delimiter-free strings with Domain syntax, independently of any origin-dependent domain match."
+      ],
+      "falsification_test": "Show a Domain grammar predicate or prove an equivalent Domain syntax constraint on all accepted delimiter-free strings.",
+      "history_basis": [],
+      "id": "qi-007",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "medium",
+      "question": "Is validation of Domain syntax absent before serialize appends a nonempty, delimiter-free Domain string?",
+      "question_kind": "absence",
+      "security_property": "Domain must be syntactically valid, not merely confined to one attribute.",
+      "slice": "Domain syntax check within a single attribute",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-006",
+      "assumption_under_test": "A nonempty Path string satisfies Path-specific character constraints before it is appended, even when it contains no attribute delimiter.",
+      "attacker_path": "Influence the supplied Path text without changing its presence or choosing other attributes.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The Path branch is the local validity decision before emission.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Its general field-content class must be compared with the Path character grammar.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Compare the Path branch's admitted nonseparator characters with the Path attribute grammar independently of attribute splitting."
+      ],
+      "falsification_test": "Show a Path character predicate or prove that the mapped checks exclude every character forbidden by Path syntax.",
+      "history_basis": [],
+      "id": "qi-008",
+      "meta_question_ref": "mq-002",
+      "parent_id": "",
+      "priority": "medium",
+      "question": "Is a Path character check absent before serialize appends a nonempty, delimiter-free Path string?",
+      "question_kind": "absence",
+      "security_property": "Path must satisfy the Path attribute's character grammar, not merely remain confined to one attribute.",
+      "slice": "Path syntax check within a single attribute",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-007",
+      "assumption_under_test": "The rendered value satisfies cookie-value grammar for the application's fixed encoder, including on branches that skip the post-encoding check.",
+      "attacker_path": "Supply request-derived value text to the application's already-selected encoder; do not select or replace the encoder.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Selects the encoder, checks the result, and concatenates it.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Defines the post-encoding check used before concatenation.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Trace default and configured encoder branches to their common sink; compare the post-encoding predicate with quoted and unquoted cookie-value grammar."
+      ],
+      "falsification_test": "Show a cookie-value predicate or a source-proven equivalent constraining every rendered delimiter-free value before emission.",
+      "history_basis": [],
+      "id": "qi-009",
+      "meta_question_ref": "mq-003",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is cookie-value grammar enforcement absent before serialize concatenates a delimiter-free encoder result into the cookie-pair?",
+      "question_kind": "absence",
+      "security_property": "An emitted value must follow cookie-value character and quoting rules even when it cannot cross into the attribute list.",
+      "slice": "Encoder return to cookie-value syntax check",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-008",
+      "assumption_under_test": "The rendered value cannot introduce an attribute boundary before the serializer appends application-selected attributes.",
+      "attacker_path": "Influence only the input to the encoder fixed by the application, with the cookie name and attributes held constant.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Combines the encoded value and subsequent attributes in one output string.",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "reason": "Defines what the return-value check permits before that combination.",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "evidence_required": [
+        "Trace the guarantee on the returned value's field boundaries across both encoder selection branches."
+      ],
+      "falsification_test": "Show an output guard or prove an equivalent relation that prevents a rendered value from containing an attribute boundary.",
+      "history_basis": [],
+      "id": "qi-010",
+      "meta_question_ref": "mq-003",
+      "parent_id": "",
+      "priority": "high",
+      "question": "Is a guard that confines the rendered value to the cookie-value field absent before serialize constructs the cookie-pair?",
+      "question_kind": "absence",
+      "security_property": "The encoder result cannot add to or reshape the application-selected attribute list.",
+      "slice": "Encoder return to value-field boundary",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-009",
+      "assumption_under_test": "The default encoder either returns text within the allowed unquoted cookie-value alphabet or throws before the cookie-pair is constructed.",
+      "attacker_path": "Influence the input string while the application continues to use the default encoder.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "The default encoding transformation supplies the alphabet constraint under test.",
+          "symbol": "encode"
+        },
+        {
+          "path": "index.js",
+          "reason": "Calls the encoder before constructing the cookie-pair and determines whether errors stop emission.",
+          "symbol": "serialize"
+        }
+      ],
+      "evidence_required": [
+        "Account for the default encoder's unchanged characters, escape alphabet, and error path."
+      ],
+      "falsification_test": "Show that both successful output classes fit the allowed alphabet and that encoding errors propagate before concatenation.",
+      "history_basis": [],
+      "id": "qi-011",
+      "meta_question_ref": "mq-003",
+      "parent_id": "qi-009",
+      "priority": "medium",
+      "question": "How does the constrained attacker make the default encode function emit text outside the unquoted cookie-value alphabet through request-derived Unicode or exceptional string values?",
+      "question_kind": "bypass",
+      "security_property": "The default encoding step keeps all successful output within the cookie-value alphabet and fails closed on unencodable strings.",
+      "slice": "Default value encoding under exceptional text inputs",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    },
+    {
+      "assumption_id": "as-007",
+      "assumption_under_test": "The rendered value satisfies cookie-value grammar for the application's fixed encoder, including on branches that skip the post-encoding check.",
+      "attacker_path": "Influence an encoder input; consider a falsy result only if the application's existing encoder can return it.",
+      "enforcement_points": [
+        {
+          "path": "index.js",
+          "reason": "Conditionally skips the value predicate and then concatenates the result regardless of truthiness.",
+          "symbol": "serialize"
+        }
+      ],
+      "evidence_required": [
+        "Account for the falsy results that reach concatenation and the text each produces."
+      ],
+      "falsification_test": "Show every falsy value that can reach concatenation renders as grammar-valid text, or stops before emission.",
+      "history_basis": [],
+      "id": "qi-012",
+      "meta_question_ref": "mq-003",
+      "parent_id": "qi-009",
+      "priority": "medium",
+      "question": "How does the constrained attacker make the rendered value violate cookie-value grammar at the truthiness-gated post-encoding check when the fixed encoder returns a falsy result?",
+      "question_kind": "bypass",
+      "security_property": "Skipping the post-encoding predicate must not permit syntax-invalid text to be rendered.",
+      "slice": "Falsy encoder result to wire representation",
+      "surface_id": "surface-001",
+      "technology": "backend_service",
+      "track": "independent"
+    }
+  ],
+  "schema_version": 2,
+  "surface_map": [
+    {
+      "critical": false,
+      "id": "surface-001",
+      "kind": "component",
+      "meta_question_refs": [
+        "mq-001",
+        "mq-002",
+        "mq-003"
+      ],
+      "path": "index.js",
+      "symbol": ""
+    }
+  ],
+  "technologies": [
+    "JavaScript",
+    "CommonJS",
+    "HTTP cookies",
+    "generic",
+    "protocol_invariant"
+  ]
+}

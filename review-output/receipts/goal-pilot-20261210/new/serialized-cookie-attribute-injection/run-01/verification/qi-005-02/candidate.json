@@ -1,0 +1,18 @@
+{
+  "candidate": {
+    "assumption_id": "as-004",
+    "attacker_path": "A caller-influenced Domain string reaches opt.domain and is copied into the serialized attribute list after the generic field-content check. No encoder or other option control is needed.",
+    "evidence": [
+      "index.js:33 The generic field-content regex includes semicolon, the cookie attribute delimiter.",
+      "index.js:141-147 A truthy Domain is tested only against the generic regex, then appended unchanged.",
+      "index.js:149-221 Subsequent branches append their own attributes and return the string without revalidating the Domain field or attribute list."
+    ],
+    "poc": "No exploit reproduction provided. Suggested benign control: serialize with an ordinary hostname and an explicit application-selected Path, then check that the resulting Domain and Path fields each match their supplied values.",
+    "question_id": "qi-005",
+    "root_cause": "The Domain branch uses a generic field-content regex that admits the attribute delimiter, then appends the original string without a Domain-specific grammar check.",
+    "status": "lead",
+    "title": "Domain validation does not enforce a single attribute boundary",
+    "violated_invariant": "serialize must return a Set-Cookie string only if every explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of its requested kind without changing any other application-selected attribute. Otherwise, serialize must reject the input."
+  },
+  "question_id": "qi-005"
+}

@@ -1,0 +1,85 @@
+{
+  "pass": "initial",
+  "summary": "qi-009 survives as a source-level lead: serialize does not enforce cookie-value character or quoting rules for every delimiter-free result from an application-configured encoder. The built-in encoder is a source-proven equivalent for its own branch.",
+  "source_examined": [
+    "index.js:fieldContentRegExp",
+    "index.js:serialize",
+    "index.js:encode"
+  ],
+  "tested_mechanisms": [
+    "default encoder output alphabet",
+    "configured encoder return validation",
+    "quoted and unquoted cookie-value grammar",
+    "truthiness-gated validation",
+    "validation between cookie-pair construction and return"
+  ],
+  "assumptions_preconditions": [
+    "The application passes request-derived text as val and fixes its encoder independently of the caller.",
+    "Practical impact requires that the fixed encoder can emit delimiter-free text outside cookie-value grammar and that the application uses the result as a Set-Cookie value. Neither condition is established for a specific application."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Malformed cookie-value text from the built-in encoder",
+      "blocking_evidence": "index.js:244-246 encodeURIComponent emits only permitted unquoted characters on success; malformed Unicode throws before cookie-pair construction."
+    },
+    {
+      "mechanism": "Empty encoded string is invalid because it skips validation",
+      "blocking_evidence": "index.js:123-129 An empty string skips the check and produces an empty value, which the cookie-value grammar permits."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-009",
+      "assumption_id": "as-007",
+      "title": "Missing cookie-value grammar check for configured encoder output",
+      "status": "lead",
+      "root_cause": "Before concatenating the encoder result, serialize applies a truthiness-gated HTTP field-content regex rather than validating the rendered cookie-value alphabet and optional paired quotes.",
+      "attacker_path": "Request-derived text reaches the application's fixed encoder through val. If that encoder returns delimiter-free text that meets the field-content check but violates cookie-value grammar, serialize copies it into the named cookie's value field and returns a syntactically invalid cookie-pair. No change to the encoder or attributes is assumed.",
+      "violated_invariant": "serialize must return a cookie-pair only if the fixed encoder's rendered output forms exactly one syntactically valid cookie value, obeys the character and quoting rules, and stays entirely inside the named cookie's value field. It must reject output that violates those rules even if it cannot enter the attribute list.",
+      "evidence": [
+        "index.js:25-33 The generic field-content regex accepts whitespace, obs-text, and unrestricted printable ASCII, without checking quote pairing or the cookie-octet alphabet.",
+        "index.js:111-117 serialize selects the configured encoder or default and checks only that the selected encoder is a function.",
+        "index.js:123-129 Both branches share the truthiness-gated field-content check and then concatenate the encoder result directly.",
+        "index.js:131-221 The remaining branches handle attributes and return the string without revalidating the cookie value.",
+        "index.js:244-246 The default encoder constrains its own successful output through encodeURIComponent; this does not constrain the configured encoder."
+      ],
+      "poc": "Static comparison only; no exploit reproduction was generated or run. For defensive verification, test a corrected cookie-value validator against valid empty, unquoted, and paired-quoted values, and assert rejection of grammar violations regardless of encoder choice."
+    }
+  ],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "No application encoder configuration or recipient behavior was established; only the source-local enforcement gap was assessed."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-009",
+      "assumption_id": "as-007",
+      "source_locations": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp",
+          "lines": "25-33"
+        },
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "lines": "111-129"
+        },
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "lines": "131-221"
+        },
+        {
+          "path": "index.js",
+          "symbol": "encode",
+          "lines": "244-246"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Traced both encoder branches to concatenation and return. The default's successful alphabet is a subset of cookie octets. On the configured branch, the regex accepts whitespace disallowed by both unquoted and quoted grammar and does not require paired quotes. The empty string is valid; neither its bypass nor any later branch supplies a general predicate.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

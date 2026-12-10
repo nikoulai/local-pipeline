@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "verdict": "fail",
+  "issues": [
+    {
+      "code": "uncovered_boundary",
+      "question_id": "mq-001",
+      "reason": "The question asks only whether serialization substitutes another name. It does not cover accepting a name that cannot form a valid cookie-pair. In index.js, serialize checks fieldContentRegExp before concatenation, but that pattern does not enforce cookie-name grammar."
+    }
+  ],
+  "omitted_invariants": [
+    {
+      "invariant": "Every successful serialization confines the encoded value to the named cookie's value field without altering the requested attributes.",
+      "source_basis": [
+        "index.js:serialize",
+        "index.js:fieldContentRegExp",
+        "index.js:encode"
+      ],
+      "attacker_path": "Request-derived cookie value -> index.js:serialize -> application-selected encoder that preserves delimiters -> index.js:serialize's value check and returned Set-Cookie string.",
+      "outcome": "invalid_state_acceptance",
+      "reason": "The default encoder escapes attribute delimiters, but serialize checks custom encoder output only for HTTP field characters. That check does not enforce the boundary between the cookie value and its attributes. Neither question covers the value input."
+    }
+  ]
+}

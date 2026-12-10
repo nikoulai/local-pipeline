@@ -1,0 +1,164 @@
+{
+  "arm_implementations": {
+    "new": "goal",
+    "old": "new"
+  },
+  "arms": {
+    "new": {
+      "elapsed_seconds": 786.451,
+      "estimated_cost_usd": 0.0,
+      "executed_lane_counts": [
+        5
+      ],
+      "generated_questions": 12,
+      "lane_counts": [
+        5
+      ],
+      "mean_duplicate_rate": 0.16666666666666666,
+      "metrics": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "runs": 1,
+      "stability": 1.0,
+      "timing_complete": true,
+      "total_tokens": 2956501,
+      "useful_question_rate": 0.0,
+      "useful_questions": 0,
+      "verified_root_causes": 0,
+      "verified_root_causes_per_hour": 0.0,
+      "yield_measurement_valid": true
+    },
+    "old": {
+      "elapsed_seconds": 657.654,
+      "estimated_cost_usd": 0.0,
+      "executed_lane_counts": [
+        5
+      ],
+      "generated_questions": 12,
+      "lane_counts": [
+        5
+      ],
+      "mean_duplicate_rate": 0.16666666666666666,
+      "metrics": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "runs": 1,
+      "stability": 1.0,
+      "timing_complete": true,
+      "total_tokens": 2248748,
+      "useful_question_rate": 0.0,
+      "useful_questions": 0,
+      "verified_root_causes": 0,
+      "verified_root_causes_per_hour": 0.0,
+      "yield_measurement_valid": true
+    }
+  },
+  "chain_strict_improvements": [],
+  "fixtures": [
+    {
+      "fixture": "serialized-cookie-attribute-injection",
+      "held_out": true,
+      "new": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "executed_lane_counts": [
+          5
+        ],
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "lane_counts": [
+          5
+        ],
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      },
+      "old": {
+        "absence_question_reach": 1.0,
+        "enforcement_point_reach": 1.0,
+        "executed_lane_counts": [
+          5
+        ],
+        "false_positive_rejection": null,
+        "invariant_to_verified_root_cause": 0.0,
+        "lane_counts": [
+          5
+        ],
+        "meta_invariant_recall": 1.0,
+        "planner_selection": 1.0,
+        "verifier_survival": 0.0,
+        "worker_root_cause_rederivation": 0.0
+      }
+    }
+  ],
+  "goal_arm": {
+    "elapsed_seconds": 128.797,
+    "executed_lanes": 0,
+    "lane_budget": 1,
+    "total_tokens": 707753,
+    "trials": [
+      {
+        "elapsed_seconds": 128.797,
+        "error": "goal_program: ValueError: architect failed deterministic validation after one correction: goals[0] references an unknown or noncritical surface",
+        "executed": false,
+        "fixture": "serialized-cookie-attribute-injection",
+        "judge_verdicts": [],
+        "outcome": null,
+        "output_errors": [],
+        "output_valid": false,
+        "production_gate_passed": false,
+        "production_source_modified": null,
+        "score": {
+          "active_candidate_count": 0,
+          "candidate_count": 0,
+          "chain": false,
+          "confirmed_receipts": 0,
+          "goal_count": 0,
+          "invariant_naming_goal_ids": [],
+          "note": "chain requires the selected goal to name the invariant and reach the vulnerable enforcement point, plus a matching candidate with an execution-backed receipt",
+          "rederived": false,
+          "selected_goal_id": "",
+          "selected_goal_names_invariant": false,
+          "selected_goal_reaches_enforcement_point": false,
+          "verified": false
+        },
+        "stage": "goal_program",
+        "total_tokens": 707753,
+        "trial_seed": 10001,
+        "turns_used": 0
+      }
+    ],
+    "turn_budget": 4,
+    "verified_reproductions": 0
+  },
+  "input_digests": {
+    "serialized-cookie-attribute-injection": "0d73b0234fe3d6927cdefdade6be1de4ec11d1ae59ee556de5207baac679275b"
+  },
+  "lane_count_equal": true,
+  "passed": false,
+  "precision_improvement_required": false,
+  "precision_strict_improvements": [],
+  "regressions": [],
+  "resume_enabled": false,
+  "runs_per_fixture": 1,
+  "schema_version": 1,
+  "strict_improvements": [],
+  "trial_seeds": [
+    10001
+  ]
+}

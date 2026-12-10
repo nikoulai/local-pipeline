@@ -1,0 +1,12 @@
+{
+  "api_calls": 1,
+  "completed": true,
+  "estimated_cost_usd": null,
+  "input_tokens": 205286,
+  "model": "gpt-6.2-sol",
+  "output_tokens": 1355,
+  "provider": "codex",
+  "runner": "codex",
+  "session_id": "01a261d7-db1e-7682-bec5-d2aa73464f89",
+  "total_tokens": 206641
+}

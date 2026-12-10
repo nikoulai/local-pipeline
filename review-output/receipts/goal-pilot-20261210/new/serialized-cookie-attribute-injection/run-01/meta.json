@@ -1,0 +1,71 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+    ],
+    "non_capabilities": [
+      "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+    ]
+  },
+  "profile": "balanced",
+  "project_type": "JavaScript library for parsing HTTP Cookie headers and serializing Set-Cookie response values",
+  "protocol_breaking_questions": [
+    {
+      "id": "mq-001",
+      "invariant": "Every successful serialization starts with a valid cookie-pair whose name is exactly the application-supplied name as one nonempty cookie-name token.",
+      "question": "Can a request-derived name pass the serializer's field-content check even though it cannot form one valid, unchanged cookie-name token in the returned cookie-pair?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ]
+    },
+    {
+      "id": "mq-002",
+      "invariant": "Serialization succeeds only if each explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of the requested kind without changing any other attribute; otherwise it rejects the input.",
+      "question": "Do the presence checks and validation for Domain and Path ensure that every explicitly supplied string is represented faithfully or rejected, rather than silently omitted or interpreted as a change to the requested attributes?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ]
+    },
+    {
+      "id": "mq-003",
+      "invariant": "On successful serialization, the encoder's output is one syntactically valid cookie value and remains entirely within the named cookie's value field.",
+      "question": "With the application's encoder choice fixed, does the serializer reject encoded output from a request-derived value if it violates cookie-value grammar, even when it does not cross into the attribute list?",
+      "source_basis": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "path": "index.js",
+          "symbol": "encode"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "technologies": [
+    "JavaScript",
+    "CommonJS",
+    "HTTP cookies",
+    "generic",
+    "protocol_invariant"
+  ]
+}

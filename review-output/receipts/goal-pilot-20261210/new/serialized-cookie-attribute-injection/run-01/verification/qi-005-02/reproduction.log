@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py", line 207, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py", line 202, in main
+    return confirm_candidate(Path(candidate))
+  File "/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py", line 176, in confirm_candidate
+    document = json.loads(path.read_text())
+                          ~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'replay-output-goal-pilot-20261210/new/serialized-cookie-attribute-injection/run-01/verification/qi-005-02/candidate.json'

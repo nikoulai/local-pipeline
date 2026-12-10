@@ -1,0 +1,376 @@
+{
+  "attacker_model": {
+    "capabilities": [
+      "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+    ],
+    "non_capabilities": [
+      "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+    ]
+  },
+  "deferred": [
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-001",
+      "meta_question_refs": [
+        "mq-001"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-002"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-002",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-004"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-003",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-006"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-004",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-007"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-005",
+      "meta_question_refs": [
+        "mq-002"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-008"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-006",
+      "meta_question_refs": [
+        "mq-003"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-010"
+      ]
+    },
+    {
+      "affected_surfaces": [
+        "surface-001"
+      ],
+      "budget_reason": "Fixed planner lane budget after higher-priority selected questions.",
+      "id": "dq-007",
+      "meta_question_refs": [
+        "mq-003"
+      ],
+      "next_action": "Run this exact generated question in a later bounded lane.",
+      "question_ids": [
+        "qi-012"
+      ]
+    }
+  ],
+  "external_function_inventory": [
+    {
+      "path": "index.js",
+      "risk_reason": "Highest-ranked source enforcement point selected by deterministic coverage.",
+      "symbol": "serialize",
+      "task_id": "ef-001"
+    }
+  ],
+  "project_summary": "JavaScript library for parsing HTTP Cookie headers and serializing Set-Cookie response values",
+  "question_coverage": {
+    "cells": [],
+    "complete": true,
+    "counts": {
+      "covered": 0,
+      "deferred": 0,
+      "uncovered": 0
+    },
+    "deferred_question_ids": [
+      "qi-002",
+      "qi-004",
+      "qi-006",
+      "qi-007",
+      "qi-008",
+      "qi-010",
+      "qi-012"
+    ],
+    "meta_coverage": [
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-001",
+        "selected_absence_ids": [
+          "qi-001"
+        ],
+        "selected_question_ids": [
+          "qi-001"
+        ],
+        "status": "covered"
+      },
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-002",
+        "selected_absence_ids": [
+          "qi-003",
+          "qi-005"
+        ],
+        "selected_question_ids": [
+          "qi-003",
+          "qi-005"
+        ],
+        "status": "covered"
+      },
+      {
+        "deferred_question_ids": [],
+        "meta_question_ref": "mq-003",
+        "selected_absence_ids": [
+          "qi-009"
+        ],
+        "selected_question_ids": [
+          "qi-009",
+          "qi-011"
+        ],
+        "status": "covered"
+      }
+    ],
+    "planner_deferral_recommendation_count": 7,
+    "selected_question_ids": [
+      "qi-001",
+      "qi-003",
+      "qi-005",
+      "qi-009",
+      "qi-011"
+    ]
+  },
+  "schema_version": 1,
+  "tasks": [
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+        ],
+        "non_capabilities": [
+          "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+        ]
+      },
+      "id": "ef-001",
+      "invariant": "A successful serialization preserves the supplied name as exactly one cookie-name token.",
+      "kind": "external_function_assertion",
+      "module": "Serializer name validation to cookie-pair construction",
+      "poc_success": "",
+      "question_ids": [
+        "qi-001"
+      ],
+      "related_context_targets": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "targets": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ],
+      "threat_model_attack": "Supply a request-derived name string; the application retains its chosen value encoder and attribute configuration.",
+      "title": "Is a cookie-name token grammar check absent before serialize appends the supplied name to the cookie-pair?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+        ],
+        "non_capabilities": [
+          "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+        ]
+      },
+      "id": "vb-001",
+      "invariant": "An explicitly supplied Domain string cannot be silently omitted.",
+      "kind": "validation_bypass_poc",
+      "module": "Domain option presence to attribute emission",
+      "poc_success": "Show a presence-aware guard or equivalent relation that validly represents or rejects an explicitly empty Domain.",
+      "question_ids": [
+        "qi-003"
+      ],
+      "related_context_targets": [],
+      "targets": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ],
+      "threat_model_attack": "Influence the Domain string supplied by the application, not the application's other attribute choices.",
+      "title": "Is handling that distinguishes an explicitly empty Domain from an absent Domain missing before serialize can return the header?",
+      "validation_target": "Attribute presence is determined independently of string truthiness, so an explicitly supplied empty Domain or Path is represented validly or rejected rather than treated as absent.",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+        ],
+        "non_capabilities": [
+          "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+        ]
+      },
+      "id": "mv-001",
+      "invariant": "Domain text cannot change the boundaries of the application-selected attribute list.",
+      "kind": "module_variant_search",
+      "module": "Domain string to attribute-list boundary",
+      "poc_success": "",
+      "question_ids": [
+        "qi-005"
+      ],
+      "related_context_targets": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "targets": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ],
+      "threat_model_attack": "Influence the supplied Domain string while the application keeps control of the remaining attributes.",
+      "title": "Is a guard that confines Domain text to one attribute absent before serialize appends the Domain value?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+        ],
+        "non_capabilities": [
+          "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+        ]
+      },
+      "id": "bs-001",
+      "invariant": "An emitted value must follow cookie-value character and quoting rules even when it cannot cross into the attribute list.",
+      "kind": "break_surface",
+      "module": "Encoder return to cookie-value syntax check",
+      "poc_success": "",
+      "question_ids": [
+        "qi-009"
+      ],
+      "related_context_targets": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ],
+      "targets": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ],
+      "threat_model_attack": "Supply request-derived value text to the application's already-selected encoder; do not select or replace the encoder.",
+      "title": "Is cookie-value grammar enforcement absent before serialize concatenates a delimiter-free encoder result into the cookie-pair?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    },
+    {
+      "anchor": {
+        "evidence": [],
+        "text": "Counterfactual search pressure only; re-derive every claim from mapped source.",
+        "type": "synthetic"
+      },
+      "attacker": {
+        "capabilities": [
+          "Supply Cookie request headers and influence cookie names, values, and Domain and Path values that the application passes to the serializer."
+        ],
+        "non_capabilities": [
+          "Cannot modify the library, select the application's encoder, or directly select application-controlled cookie attributes."
+        ]
+      },
+      "id": "iv-001",
+      "invariant": "The default encoding step keeps all successful output within the cookie-value alphabet and fails closed on unencodable strings.",
+      "kind": "invariant_violation",
+      "module": "Default value encoding under exceptional text inputs",
+      "poc_success": "",
+      "question_ids": [
+        "qi-011"
+      ],
+      "related_context_targets": [
+        {
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ],
+      "targets": [
+        {
+          "path": "index.js",
+          "symbol": "encode"
+        }
+      ],
+      "threat_model_attack": "Influence the input string while the application continues to use the default encoder.",
+      "title": "How does the constrained attacker make the default encode function emit text outside the unquoted cookie-value alphabet through request-derived Unicode or exceptional string values?",
+      "validation_target": "",
+      "why_priority": "Deterministic minimum coverage of protocol invariant, critical surface, and trust boundary."
+    }
+  ]
+}

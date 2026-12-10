@@ -1,0 +1,8 @@
+{
+  "model": "gpt-6.2-sol",
+  "phase": "goal_architect",
+  "provider": "openai",
+  "role": "replay_goal_architect",
+  "runner": "codex",
+  "schema_version": 1
+}

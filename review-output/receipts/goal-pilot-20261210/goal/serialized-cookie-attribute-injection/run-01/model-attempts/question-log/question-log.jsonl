@@ -1,0 +1,21 @@
+{"detail": "Is a cookie-name token grammar check absent before serialize appends the supplied name to the cookie-pair?", "event": "generated", "question_id": "qi-001"}
+{"detail": "How does the constrained attacker make the nonempty-name property fail at fieldContentRegExp when the application passes a zero-length name string to serialize?", "event": "generated", "question_id": "qi-002"}
+{"detail": "Is handling that distinguishes an explicitly empty Domain from an absent Domain missing before serialize can return the header?", "event": "generated", "question_id": "qi-003"}
+{"detail": "Is handling that distinguishes an explicitly empty Path from an absent Path missing before serialize can return the header?", "event": "generated", "question_id": "qi-004"}
+{"detail": "Is a guard that confines Domain text to one attribute absent before serialize appends the Domain value?", "event": "generated", "question_id": "qi-005"}
+{"detail": "Is a guard that confines Path text to one attribute absent before serialize appends the Path value?", "event": "generated", "question_id": "qi-006"}
+{"detail": "Is validation of Domain syntax absent before serialize appends a nonempty, delimiter-free Domain string?", "event": "generated", "question_id": "qi-007"}
+{"detail": "Is a Path character check absent before serialize appends a nonempty, delimiter-free Path string?", "event": "generated", "question_id": "qi-008"}
+{"detail": "Is cookie-value grammar enforcement absent before serialize concatenates a delimiter-free encoder result into the cookie-pair?", "event": "generated", "question_id": "qi-009"}
+{"detail": "Is a guard that confines the rendered value to the cookie-value field absent before serialize constructs the cookie-pair?", "event": "generated", "question_id": "qi-010"}
+{"detail": "How does the constrained attacker make the default encode function emit text outside the unquoted cookie-value alphabet through request-derived Unicode or exceptional string values?", "event": "generated", "question_id": "qi-011"}
+{"detail": "How does the constrained attacker make the rendered value violate cookie-value grammar at the truthiness-gated post-encoding check when the fixed encoder returns a falsy result?", "event": "generated", "question_id": "qi-012"}
+{"detail": "initial pass", "event": "dispatched", "question_id": "qi-001", "task_id": "ef-001"}
+{"detail": "initial pass", "event": "dispatched", "question_id": "qi-003", "task_id": "vb-001"}
+{"detail": "initial pass", "event": "dispatched", "question_id": "qi-005", "task_id": "mv-001"}
+{"detail": "initial pass", "event": "dispatched", "question_id": "qi-009", "task_id": "bs-001"}
+{"detail": "initial pass", "event": "dispatched", "question_id": "qi-011", "task_id": "iv-001"}
+{"detail": "initial pass outcome=surviving mechanism=serialize.name.token.grammar", "event": "completed", "question_id": "qi-001", "task_id": "ef-001"}
+{"detail": "initial pass outcome=surviving mechanism=serialize.attribute.field.isolation", "event": "completed", "question_id": "qi-005", "task_id": "mv-001"}
+{"detail": "initial pass outcome=surviving mechanism=serialize.value.wire.grammar", "event": "completed", "question_id": "qi-009", "task_id": "bs-001"}
+{"detail": "initial pass outcome=falsified mechanism=serialize.default.encoder.output.closure", "event": "completed", "question_id": "qi-011", "task_id": "iv-001"}

@@ -1,0 +1,78 @@
+{
+  "pass": "initial",
+  "summary": "qi-001 survives: serialize checks the supplied name against a generic field-content regex, not the cookie-name token grammar. It then copies the name unchanged into the returned cookie-pair. No second issue is claimed for this lane.",
+  "source_examined": [
+    "index.js:fieldContentRegExp",
+    "index.js:serialize",
+    "index.js:parse",
+    "index.js:encode"
+  ],
+  "tested_mechanisms": [
+    "cookie-name token alphabet enforcement",
+    "empty-name rejection",
+    "value-only encoding",
+    "request-key trimming versus token validation",
+    "post-construction name validation"
+  ],
+  "assumptions_preconditions": [
+    "The application passes a request-derived primitive string as name. Its encoder and other cookie attributes remain application-controlled.",
+    "The source-local discrepancy requires no particular application encoder or downstream consumer. Application-level effects are not established."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Empty primitive name passes the guard",
+      "blocking_evidence": "index.js:33 The + quantifier requires at least one character; the serializer's empty-name control threw TypeError before construction."
+    },
+    {
+      "mechanism": "The application's encoder also normalizes the name",
+      "blocking_evidence": "index.js:119-129 The encoder receives only val; the original name is concatenated unchanged."
+    },
+    {
+      "mechanism": "Request parsing guarantees token-only names",
+      "blocking_evidence": "index.js:75-86 The key is trimmed but not token-validated; trimming does not remove interior whitespace."
+    }
+  ],
+  "candidates": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "title": "Serializer omits cookie-name token validation",
+      "status": "lead",
+      "root_cause": "The only name guard uses fieldContentRegExp, whose alphabet is broader than HTTP token syntax. No token-specific predicate validates the name before concatenation.",
+      "attacker_path": "Under the lane premise, a request-derived string reaches the name parameter of serialize. The application still chooses the value encoder and cookie attributes.",
+      "violated_invariant": "Every successful serialize call must return a Set-Cookie string beginning with a valid cookie-pair whose name is exactly the application-supplied string as one nonempty cookie-name token. If the supplied name cannot be represented unchanged as one valid token, serialize must reject it.",
+      "evidence": [
+        "index.js:33 The accepted character class includes space, horizontal tab, and non-ASCII bytes, none of which belong to the cookie-name token alphabet.",
+        "index.js:119-129 The generic regex is the only name check; encoding and the next check apply only to the value before the original name is concatenated.",
+        "index.js:131-221 The remaining branches only validate and append options before returning the string; they do not revalidate the name."
+      ],
+      "poc": "No exploit reproduction supplied. Offline controls passed: a valid session_id name was preserved with HttpOnly enabled, and an empty name threw TypeError. A defensive regression test should keep both behaviors and require rejection of names outside the token alphabet."
+    }
+  ],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "No application call site, downstream header parser, or deployed effect was verified."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-001",
+      "assumption_id": "as-001",
+      "source_locations": [
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp",
+          "lines": "25-33"
+        },
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "lines": "111-222"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "Compared the guard's character class with HTTP token grammar and traced the name from entry to return. Space and horizontal tab are admitted by the guard but excluded from tokens. No later name check exists. Offline valid-name and empty-name controls both passed.",
+      "outcome": "surviving",
+      "blocking_evidence": []
+    }
+  ]
+}

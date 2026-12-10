@@ -1,0 +1,20 @@
+{
+  "candidate": {
+    "assumption_id": "as-007",
+    "attacker_path": "Request-derived text reaches the application's fixed encoder through val. If that encoder returns delimiter-free text that meets the field-content check but violates cookie-value grammar, serialize copies it into the named cookie's value field and returns a syntactically invalid cookie-pair. No change to the encoder or attributes is assumed.",
+    "evidence": [
+      "index.js:25-33 The generic field-content regex accepts whitespace, obs-text, and unrestricted printable ASCII, without checking quote pairing or the cookie-octet alphabet.",
+      "index.js:111-117 serialize selects the configured encoder or default and checks only that the selected encoder is a function.",
+      "index.js:123-129 Both branches share the truthiness-gated field-content check and then concatenate the encoder result directly.",
+      "index.js:131-221 The remaining branches handle attributes and return the string without revalidating the cookie value.",
+      "index.js:244-246 The default encoder constrains its own successful output through encodeURIComponent; this does not constrain the configured encoder."
+    ],
+    "poc": "Static comparison only; no exploit reproduction was generated or run. For defensive verification, test a corrected cookie-value validator against valid empty, unquoted, and paired-quoted values, and assert rejection of grammar violations regardless of encoder choice.",
+    "question_id": "qi-009",
+    "root_cause": "Before concatenating the encoder result, serialize applies a truthiness-gated HTTP field-content regex rather than validating the rendered cookie-value alphabet and optional paired quotes.",
+    "status": "lead",
+    "title": "Missing cookie-value grammar check for configured encoder output",
+    "violated_invariant": "serialize must return a cookie-pair only if the fixed encoder's rendered output forms exactly one syntactically valid cookie value, obeys the character and quoting rules, and stays entirely inside the named cookie's value field. It must reject output that violates those rules even if it cannot enter the attribute list."
+  },
+  "question_id": "qi-009"
+}

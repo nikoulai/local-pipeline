@@ -1,0 +1,55 @@
+[
+  {
+    "evidence": [
+      "index.js:33 The accepted character class includes space, horizontal tab, and non-ASCII bytes, none of which belong to the cookie-name token alphabet.",
+      "index.js:119-129 The generic regex is the only name check; encoding and the next check apply only to the value before the original name is concatenated.",
+      "index.js:131-221 The remaining branches only validate and append options before returning the string; they do not revalidate the name."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 1,
+      "observed": "Traceback (most recent call last):\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 207, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 202, in main\n    return confirm_candidate(Path(candidate))\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 176, in confirm_candidate\n    document = json.loads(path.read_text())\n                          ~~~~~~~~~~~~~~^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 787, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 771, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'replay-output-goal-pilot-20261210/new/serialized-cookie-attribute-injection/run-01/verification/qi-001-01/candidate.json'"
+    },
+    "question_id": "qi-001",
+    "root_cause": "The only name guard uses fieldContentRegExp, whose alphabet is broader than HTTP token syntax. No token-specific predicate validates the name before concatenation.",
+    "schema_version": 1,
+    "status": "unverified",
+    "violated_invariant": "Every successful serialize call must return a Set-Cookie string beginning with a valid cookie-pair whose name is exactly the application-supplied string as one nonempty cookie-name token. If the supplied name cannot be represented unchanged as one valid token, serialize must reject it."
+  },
+  {
+    "evidence": [
+      "index.js:33 The generic field-content regex includes semicolon, the cookie attribute delimiter.",
+      "index.js:141-147 A truthy Domain is tested only against the generic regex, then appended unchanged.",
+      "index.js:149-221 Subsequent branches append their own attributes and return the string without revalidating the Domain field or attribute list."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 1,
+      "observed": "Traceback (most recent call last):\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 207, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 202, in main\n    return confirm_candidate(Path(candidate))\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 176, in confirm_candidate\n    document = json.loads(path.read_text())\n                          ~~~~~~~~~~~~~~^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 787, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 771, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'replay-output-goal-pilot-20261210/new/serialized-cookie-attribute-injection/run-01/verification/qi-005-02/candidate.json'"
+    },
+    "question_id": "qi-005",
+    "root_cause": "The Domain branch uses a generic field-content regex that admits the attribute delimiter, then appends the original string without a Domain-specific grammar check.",
+    "schema_version": 1,
+    "status": "unverified",
+    "violated_invariant": "serialize must return a Set-Cookie string only if every explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of its requested kind without changing any other application-selected attribute. Otherwise, serialize must reject the input."
+  },
+  {
+    "evidence": [
+      "index.js:25-33 The generic field-content regex accepts whitespace, obs-text, and unrestricted printable ASCII, without checking quote pairing or the cookie-octet alphabet.",
+      "index.js:111-117 serialize selects the configured encoder or default and checks only that the selected encoder is a function.",
+      "index.js:123-129 Both branches share the truthiness-gated field-content check and then concatenate the encoder result directly.",
+      "index.js:131-221 The remaining branches handle attributes and return the string without revalidating the cookie value.",
+      "index.js:244-246 The default encoder constrains its own successful output through encodeURIComponent; this does not constrain the configured encoder."
+    ],
+    "execution": {
+      "command": "python3 evidence/reproduce.py",
+      "exit_code": 1,
+      "observed": "Traceback (most recent call last):\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 207, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 202, in main\n    return confirm_candidate(Path(candidate))\n  File \"/Users/nikos/Desktop/local-pipeline/tests/replay-fixtures/serialized-cookie-attribute-injection/evidence/reproduce.py\", line 176, in confirm_candidate\n    document = json.loads(path.read_text())\n                          ~~~~~~~~~~~~~~^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 787, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:\n         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py\", line 771, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'replay-output-goal-pilot-20261210/new/serialized-cookie-attribute-injection/run-01/verification/qi-009-03/candidate.json'"
+    },
+    "question_id": "qi-009",
+    "root_cause": "Before concatenating the encoder result, serialize applies a truthiness-gated HTTP field-content regex rather than validating the rendered cookie-value alphabet and optional paired quotes.",
+    "schema_version": 1,
+    "status": "unverified",
+    "violated_invariant": "serialize must return a cookie-pair only if the fixed encoder's rendered output forms exactly one syntactically valid cookie value, obeys the character and quoting rules, and stays entirely inside the named cookie's value field. It must reject output that violates those rules even if it cannot enter the attribute list."
+  }
+]

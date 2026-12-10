@@ -1,0 +1,3 @@
+# Mapped components
+
+- `index.js`

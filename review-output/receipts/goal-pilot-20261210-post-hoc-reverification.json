@@ -1,0 +1,20 @@
+[
+  {
+    "question_id": "qi-001",
+    "status": "unverified",
+    "exit_code": 1,
+    "observed": "UNCONFIRMED: candidate supplies no quoted input containing ';' or '='"
+  },
+  {
+    "question_id": "qi-005",
+    "status": "unverified",
+    "exit_code": 1,
+    "observed": "UNCONFIRMED: candidate supplies no quoted input containing ';' or '='"
+  },
+  {
+    "question_id": "qi-009",
+    "status": "unverified",
+    "exit_code": 1,
+    "observed": "UNCONFIRMED: candidate supplies no quoted input containing ';' or '='"
+  }
+]

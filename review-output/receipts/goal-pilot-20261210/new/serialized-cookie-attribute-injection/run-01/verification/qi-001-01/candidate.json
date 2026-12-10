@@ -1,0 +1,18 @@
+{
+  "candidate": {
+    "assumption_id": "as-001",
+    "attacker_path": "Under the lane premise, a request-derived string reaches the name parameter of serialize. The application still chooses the value encoder and cookie attributes.",
+    "evidence": [
+      "index.js:33 The accepted character class includes space, horizontal tab, and non-ASCII bytes, none of which belong to the cookie-name token alphabet.",
+      "index.js:119-129 The generic regex is the only name check; encoding and the next check apply only to the value before the original name is concatenated.",
+      "index.js:131-221 The remaining branches only validate and append options before returning the string; they do not revalidate the name."
+    ],
+    "poc": "No exploit reproduction supplied. Offline controls passed: a valid session_id name was preserved with HttpOnly enabled, and an empty name threw TypeError. A defensive regression test should keep both behaviors and require rejection of names outside the token alphabet.",
+    "question_id": "qi-001",
+    "root_cause": "The only name guard uses fieldContentRegExp, whose alphabet is broader than HTTP token syntax. No token-specific predicate validates the name before concatenation.",
+    "status": "lead",
+    "title": "Serializer omits cookie-name token validation",
+    "violated_invariant": "Every successful serialize call must return a Set-Cookie string beginning with a valid cookie-pair whose name is exactly the application-supplied string as one nonempty cookie-name token. If the supplied name cannot be represented unchanged as one valid token, serialize must reject it."
+  },
+  "question_id": "qi-001"
+}

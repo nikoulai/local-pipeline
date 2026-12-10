@@ -1,0 +1,85 @@
+{
+  "pass": "initial",
+  "summary": "Falsified qi-011 (as-009): with the application's default encoder fixed, every successfully encoded request-derived value fits the unquoted cookie-value alphabet. Unencodable input throws before serialize constructs the cookie-pair. No candidate survives.",
+  "source_examined": [
+    "index.js:encode",
+    "index.js:serialize",
+    "index.js:fieldContentRegExp",
+    "index.js:parse",
+    "index.js:decode",
+    "index.js:tryDecode"
+  ],
+  "tested_mechanisms": [
+    "unchanged ASCII alphabet containment",
+    "UTF-8 percent-escape alphabet containment",
+    "unpaired surrogate rejection before concatenation",
+    "empty output acceptance",
+    "exceptional value coercion",
+    "request decoder fallback and re-encoding",
+    "encoder selection and serialization order"
+  ],
+  "assumptions_preconditions": [
+    "Protocol invariant: the serialized cookie-pair's value must satisfy unquoted cookie-value grammar even if it would not affect the attribute list. The default path may construct the pair only after encoding succeeds with a valid value; unencodable input must throw before construction.",
+    "The application forwards request-derived data as the value and keeps the default encoder selected. Tests hold the cookie name and attributes fixed to isolate the mapped value path.",
+    "The runtime's encodeURIComponent is the standard, unmodified intrinsic. Changing it or selecting a different encoder requires authority outside the lane.",
+    "Default parsing supplies primitive strings. If the application provides another type, native string coercion must succeed before encoding; a coercion error must not be swallowed."
+  ],
+  "rejected_paths": [
+    {
+      "mechanism": "Raw disallowed characters survive successful default encoding",
+      "blocking_evidence": "index.js:244-246 delegates directly to encodeURIComponent. Its unchanged characters are ASCII letters, digits and !'()*-._~; all other successfully encoded characters contribute only percent signs and uppercase hex digits. Both sets are subsets of cookie-octet."
+    },
+    {
+      "mechanism": "Exceptional UTF-16 or coercion failure produces a partial cookie-pair",
+      "blocking_evidence": "index.js:123-129 calls the encoder without a catch or fallback and constructs the pair only after that call returns. All 2,048 isolated surrogate code units and the coercion-error controls threw without returning a pair."
+    },
+    {
+      "mechanism": "The serializer skips validation on a falsy default result",
+      "blocking_evidence": "index.js:123-129 skips the broad field-content check for an empty string, the only falsy result from the default encoder. The unquoted value grammar permits zero cookie-octets."
+    },
+    {
+      "mechanism": "Malformed request encoding reaches the response unchanged through parser fallback",
+      "blocking_evidence": "index.js:268-273 returns the original parsed string on a decode error; this does not disable serialization encoding. The exact parsed string 100% re-encoded as 100%25 in the local control."
+    },
+    {
+      "mechanism": "Request data changes the selected encoder or bypasses it through a different serializer argument",
+      "blocking_evidence": "index.js:111-123 selects the encoder from application options, not the value. Domain and Path are handled later at index.js:141-155 and do not enter the encoder; other argument behavior does not test qi-011."
+    }
+  ],
+  "candidates": [],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its claimed commit could not be verified locally. Runtime checks used Node.js v26.15.0; the alphabet proof follows standard ECMAScript behavior."
+  ],
+  "question_receipts": [
+    {
+      "question_id": "qi-011",
+      "assumption_id": "as-009",
+      "source_locations": [
+        {
+          "path": "index.js",
+          "symbol": "encode",
+          "lines": "244-246"
+        },
+        {
+          "path": "index.js",
+          "symbol": "serialize",
+          "lines": "111-129"
+        },
+        {
+          "path": "index.js",
+          "symbol": "fieldContentRegExp",
+          "lines": "25-33"
+        }
+      ],
+      "falsification_performed": true,
+      "falsification": "With a fixed name and the default encoder, checked all 1,112,064 Unicode scalars against the cookie-octet ranges; all passed and round-tripped. All 2,048 isolated surrogates and a mixed unpaired-surrogate string threw URIError. Symbol and throwing coercion controls propagated errors. Empty, valid decoded Unicode, and malformed-percent fallback controls serialized as expected.",
+      "outcome": "falsified",
+      "blocking_evidence": [
+        "index.js:244-246 returns the native encoding directly. Both the unchanged ASCII set and the %HH escape alphabet fit cookie-octet, so concatenating contributions across a string preserves the grammar.",
+        "index.js:111-123 uses the default unless application options supply a truthy encoder and invokes it only after the name check. The request-derived value is an argument, not an encoder selector.",
+        "index.js:25-33 defines a broad field-content regex, not a strict cookie-value regex. The default-branch guarantee comes from the narrower native encoder output, not this regex.",
+        "index.js:123-129 has no exception recovery before constructing the pair. Encoding errors propagate; the only successful falsy encoder result is the grammar-valid empty string."
+      ]
+    }
+  ]
+}

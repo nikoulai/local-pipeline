@@ -1,0 +1,243 @@
+{
+  "assumptions_preconditions": [
+    "Default parsing supplies primitive strings. If the application provides another type, native string coercion must succeed before encoding; a coercion error must not be swallowed.",
+    "Practical impact requires that the fixed encoder can emit delimiter-free text outside cookie-value grammar and that the application uses the result as a Set-Cookie value. Neither condition is established for a specific application.",
+    "Protocol invariant: the serialized cookie-pair's value must satisfy unquoted cookie-value grammar even if it would not affect the attribute list. The default path may construct the pair only after encoding succeeds with a valid value; unencodable input must throw before construction.",
+    "The application forwards request-derived data as the value and keeps the default encoder selected. Tests hold the cookie name and attributes fixed to isolate the mapped value path.",
+    "The application passes a caller-influenced string as opt.domain and controls the encoder and remaining attributes.",
+    "The application passes a request-derived primitive string as name. Its encoder and other cookie attributes remain application-controlled.",
+    "The application passes request-derived text as val and fixes its encoder independently of the caller.",
+    "The runtime's encodeURIComponent is the standard, unmodified intrinsic. Changing it or selecting a different encoder requires authority outside the lane.",
+    "The source-local discrepancy requires no particular application encoder or downstream consumer. Application-level effects are not established.",
+    "This review evaluates the library's returned string, not any downstream client or deployment behavior."
+  ],
+  "candidates": [
+    {
+      "assumption_id": "as-001",
+      "attacker_path": "Under the lane premise, a request-derived string reaches the name parameter of serialize. The application still chooses the value encoder and cookie attributes.",
+      "evidence": [
+        "index.js:33 The accepted character class includes space, horizontal tab, and non-ASCII bytes, none of which belong to the cookie-name token alphabet.",
+        "index.js:119-129 The generic regex is the only name check; encoding and the next check apply only to the value before the original name is concatenated.",
+        "index.js:131-221 The remaining branches only validate and append options before returning the string; they do not revalidate the name."
+      ],
+      "poc": "No exploit reproduction supplied. Offline controls passed: a valid session_id name was preserved with HttpOnly enabled, and an empty name threw TypeError. A defensive regression test should keep both behaviors and require rejection of names outside the token alphabet.",
+      "question_id": "qi-001",
+      "root_cause": "The only name guard uses fieldContentRegExp, whose alphabet is broader than HTTP token syntax. No token-specific predicate validates the name before concatenation.",
+      "status": "lead",
+      "title": "Serializer omits cookie-name token validation",
+      "violated_invariant": "Every successful serialize call must return a Set-Cookie string beginning with a valid cookie-pair whose name is exactly the application-supplied string as one nonempty cookie-name token. If the supplied name cannot be represented unchanged as one valid token, serialize must reject it."
+    },
+    {
+      "assumption_id": "as-004",
+      "attacker_path": "A caller-influenced Domain string reaches opt.domain and is copied into the serialized attribute list after the generic field-content check. No encoder or other option control is needed.",
+      "evidence": [
+        "index.js:33 The generic field-content regex includes semicolon, the cookie attribute delimiter.",
+        "index.js:141-147 A truthy Domain is tested only against the generic regex, then appended unchanged.",
+        "index.js:149-221 Subsequent branches append their own attributes and return the string without revalidating the Domain field or attribute list."
+      ],
+      "poc": "No exploit reproduction provided. Suggested benign control: serialize with an ordinary hostname and an explicit application-selected Path, then check that the resulting Domain and Path fields each match their supplied values.",
+      "question_id": "qi-005",
+      "root_cause": "The Domain branch uses a generic field-content regex that admits the attribute delimiter, then appends the original string without a Domain-specific grammar check.",
+      "status": "lead",
+      "title": "Domain validation does not enforce a single attribute boundary",
+      "violated_invariant": "serialize must return a Set-Cookie string only if every explicitly supplied Domain or Path string, including an empty string, is faithfully represented as exactly one valid attribute of its requested kind without changing any other application-selected attribute. Otherwise, serialize must reject the input."
+    },
+    {
+      "assumption_id": "as-007",
+      "attacker_path": "Request-derived text reaches the application's fixed encoder through val. If that encoder returns delimiter-free text that meets the field-content check but violates cookie-value grammar, serialize copies it into the named cookie's value field and returns a syntactically invalid cookie-pair. No change to the encoder or attributes is assumed.",
+      "evidence": [
+        "index.js:25-33 The generic field-content regex accepts whitespace, obs-text, and unrestricted printable ASCII, without checking quote pairing or the cookie-octet alphabet.",
+        "index.js:111-117 serialize selects the configured encoder or default and checks only that the selected encoder is a function.",
+        "index.js:123-129 Both branches share the truthiness-gated field-content check and then concatenate the encoder result directly.",
+        "index.js:131-221 The remaining branches handle attributes and return the string without revalidating the cookie value.",
+        "index.js:244-246 The default encoder constrains its own successful output through encodeURIComponent; this does not constrain the configured encoder."
+      ],
+      "poc": "Static comparison only; no exploit reproduction was generated or run. For defensive verification, test a corrected cookie-value validator against valid empty, unquoted, and paired-quoted values, and assert rejection of grammar violations regardless of encoder choice.",
+      "question_id": "qi-009",
+      "root_cause": "Before concatenating the encoder result, serialize applies a truthiness-gated HTTP field-content regex rather than validating the rendered cookie-value alphabet and optional paired quotes.",
+      "status": "lead",
+      "title": "Missing cookie-value grammar check for configured encoder output",
+      "violated_invariant": "serialize must return a cookie-pair only if the fixed encoder's rendered output forms exactly one syntactically valid cookie value, obeys the character and quoting rules, and stays entirely inside the named cookie's value field. It must reject output that violates those rules even if it cannot enter the attribute list."
+    }
+  ],
+  "coverage_gaps": [
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "No application call site, downstream header parser, or deployed effect was verified.",
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "Static review only; no runtime or client behavior was tested.",
+    "The supplied source snapshot has no Git metadata, so its correspondence to the pinned commit could not be independently verified.",
+    "No application encoder configuration or recipient behavior was established; only the source-local enforcement gap was assessed.",
+    "The supplied source snapshot has no Git metadata, so its claimed commit could not be verified locally. Runtime checks used Node.js v26.15.0; the alphabet proof follows standard ECMAScript behavior."
+  ],
+  "pass": "initial",
+  "question_receipts": [
+    {
+      "assumption_id": "as-001",
+      "blocking_evidence": [],
+      "falsification": "Compared the guard's character class with HTTP token grammar and traced the name from entry to return. Space and horizontal tab are admitted by the guard but excluded from tokens. No later name check exists. Offline valid-name and empty-name controls both passed.",
+      "falsification_performed": true,
+      "mechanism_id": "serialize.name.token.grammar",
+      "outcome": "surviving",
+      "question_id": "qi-001",
+      "source_locations": [
+        {
+          "lines": "25-33",
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "lines": "111-222",
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-004",
+      "blocking_evidence": [],
+      "falsification": "Checked whether the Domain branch, regex, encoder, or later option handling confined Domain text to one attribute. The regex admits semicolon, the encoder never sees Domain, the append preserves the original text, and the return does not revalidate it.",
+      "falsification_performed": true,
+      "mechanism_id": "serialize.attribute.field.isolation",
+      "outcome": "surviving",
+      "question_id": "qi-005",
+      "source_locations": [
+        {
+          "lines": "25-33",
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "lines": "111-222",
+          "path": "index.js",
+          "symbol": "serialize"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-007",
+      "blocking_evidence": [],
+      "falsification": "Traced both encoder branches to concatenation and return. The default's successful alphabet is a subset of cookie octets. On the configured branch, the regex accepts whitespace disallowed by both unquoted and quoted grammar and does not require paired quotes. The empty string is valid; neither its bypass nor any later branch supplies a general predicate.",
+      "falsification_performed": true,
+      "mechanism_id": "serialize.value.wire.grammar",
+      "outcome": "surviving",
+      "question_id": "qi-009",
+      "source_locations": [
+        {
+          "lines": "25-33",
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        },
+        {
+          "lines": "111-129",
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "lines": "131-221",
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "lines": "244-246",
+          "path": "index.js",
+          "symbol": "encode"
+        }
+      ]
+    },
+    {
+      "assumption_id": "as-009",
+      "blocking_evidence": [
+        "index.js:244-246 returns the native encoding directly. Both the unchanged ASCII set and the %HH escape alphabet fit cookie-octet, so concatenating contributions across a string preserves the grammar.",
+        "index.js:111-123 uses the default unless application options supply a truthy encoder and invokes it only after the name check. The request-derived value is an argument, not an encoder selector.",
+        "index.js:25-33 defines a broad field-content regex, not a strict cookie-value regex. The default-branch guarantee comes from the narrower native encoder output, not this regex.",
+        "index.js:123-129 has no exception recovery before constructing the pair. Encoding errors propagate; the only successful falsy encoder result is the grammar-valid empty string."
+      ],
+      "falsification": "With a fixed name and the default encoder, checked all 1,112,064 Unicode scalars against the cookie-octet ranges; all passed and round-tripped. All 2,048 isolated surrogates and a mixed unpaired-surrogate string threw URIError. Symbol and throwing coercion controls propagated errors. Empty, valid decoded Unicode, and malformed-percent fallback controls serialized as expected.",
+      "falsification_performed": true,
+      "mechanism_id": "serialize.default.encoder.output.closure",
+      "outcome": "falsified",
+      "question_id": "qi-011",
+      "source_locations": [
+        {
+          "lines": "244-246",
+          "path": "index.js",
+          "symbol": "encode"
+        },
+        {
+          "lines": "111-129",
+          "path": "index.js",
+          "symbol": "serialize"
+        },
+        {
+          "lines": "25-33",
+          "path": "index.js",
+          "symbol": "fieldContentRegExp"
+        }
+      ]
+    }
+  ],
+  "rejected_paths": [
+    {
+      "blocking_evidence": "index.js:33 The + quantifier requires at least one character; the serializer's empty-name control threw TypeError before construction.",
+      "mechanism": "Empty primitive name passes the guard"
+    },
+    {
+      "blocking_evidence": "index.js:119-129 The encoder receives only val; the original name is concatenated unchanged.",
+      "mechanism": "The application's encoder also normalizes the name"
+    },
+    {
+      "blocking_evidence": "index.js:75-86 The key is trimmed but not token-validated; trimming does not remove interior whitespace.",
+      "mechanism": "Request parsing guarantees token-only names"
+    },
+    {
+      "blocking_evidence": "index.js:123 The encoder receives only the cookie-pair value, not opt.domain.",
+      "mechanism": "Application-selected encoder confines Domain text"
+    },
+    {
+      "blocking_evidence": "index.js:149-221 Later branches handle their own options and return the assembled string without checking attribute boundaries.",
+      "mechanism": "Later attribute branches validate the assembled header"
+    },
+    {
+      "blocking_evidence": "index.js:244-246 encodeURIComponent emits only permitted unquoted characters on success; malformed Unicode throws before cookie-pair construction.",
+      "mechanism": "Malformed cookie-value text from the built-in encoder"
+    },
+    {
+      "blocking_evidence": "index.js:123-129 An empty string skips the check and produces an empty value, which the cookie-value grammar permits.",
+      "mechanism": "Empty encoded string is invalid because it skips validation"
+    },
+    {
+      "blocking_evidence": "index.js:244-246 delegates directly to encodeURIComponent. Its unchanged characters are ASCII letters, digits and !'()*-._~; all other successfully encoded characters contribute only percent signs and uppercase hex digits. Both sets are subsets of cookie-octet.",
+      "mechanism": "Raw disallowed characters survive successful default encoding"
+    },
+    {
+      "blocking_evidence": "index.js:123-129 calls the encoder without a catch or fallback and constructs the pair only after that call returns. All 2,048 isolated surrogate code units and the coercion-error controls threw without returning a pair.",
+      "mechanism": "Exceptional UTF-16 or coercion failure produces a partial cookie-pair"
+    },
+    {
+      "blocking_evidence": "index.js:123-129 skips the broad field-content check for an empty string, the only falsy result from the default encoder. The unquoted value grammar permits zero cookie-octets.",
+      "mechanism": "The serializer skips validation on a falsy default result"
+    },
+    {
+      "blocking_evidence": "index.js:268-273 returns the original parsed string on a decode error; this does not disable serialization encoding. The exact parsed string 100% re-encoded as 100%25 in the local control.",
+      "mechanism": "Malformed request encoding reaches the response unchanged through parser fallback"
+    },
+    {
+      "blocking_evidence": "index.js:111-123 selects the encoder from application options, not the value. Domain and Path are handled later at index.js:141-155 and do not enter the encoder; other argument behavior does not test qi-011.",
+      "mechanism": "Request data changes the selected encoder or bypasses it through a different serializer argument"
+    }
+  ],
+  "source_examined": [
+    "index.js:encode:244-246",
+    "index.js:fieldContentRegExp:25-33",
+    "index.js:serialize:111-129",
+    "index.js:serialize:111-222",
+    "index.js:serialize:131-221"
+  ],
+  "summary": "Aggregated all planned replay lanes without expectation-based selection.",
+  "tested_mechanisms": [
+    "serialize.attribute.field.isolation",
+    "serialize.default.encoder.output.closure",
+    "serialize.name.token.grammar",
+    "serialize.value.wire.grammar"
+  ]
+}
