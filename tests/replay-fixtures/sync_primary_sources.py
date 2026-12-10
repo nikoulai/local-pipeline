@@ -28,6 +28,11 @@ SOURCES = (
         "source_sha256": "0feebc85297a35829a4a3a6c5346ddcca582052e5ebf0d33bd024abe8cd5245b",
     },
     {
+        "target": "noncanonical-loopback-classification/workspace/lib/ip.js",
+        "url": "https://raw.githubusercontent.com/indutny/node-ip/4b2f4e7cb52a723fd286611385487afe85f01579/lib/ip.js",
+        "source_sha256": "a7a6d13fb2d9ff0a2de7a3bd4df56023f43deacde318e75c11e293d568c67f0c",
+    },
+    {
         "target": "guarded-handlers-gap/workspace/src/Routers/FunctionsRouter.js",
         "url": "https://raw.githubusercontent.com/parse-community/parse-server/9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7/src/Routers/FunctionsRouter.js",
         "source_sha256": "ea325ed8eaea967d5cbd380e7c89041874051ac29119342e8f4287a89e3c4167",

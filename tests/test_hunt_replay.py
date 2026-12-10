@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -44,6 +45,7 @@ FIXTURES = Path(__file__).resolve().parent / "replay-fixtures"
 GUARDED = FIXTURES / "guarded-handlers-gap"
 CONDITIONAL_FEE = FIXTURES / "conditional-fee-token"
 MINIMIST = FIXTURES / "minimist-constructor-pollution"
+NODE_IP = FIXTURES / "noncanonical-loopback-classification"
 
 
 class DuplicateMetricTests(unittest.TestCase):
@@ -415,6 +417,7 @@ class FixtureTests(unittest.TestCase):
         ]
         self.assertEqual({item["concept_id"] for item in historical}, {
             "bitcoin-duplicate-input-consensus",
+            "ip-noncanonical-ipv4-classification",
             "minimist-nested-argument-prototype-boundary",
         })
         injected = [
@@ -423,6 +426,32 @@ class FixtureTests(unittest.TestCase):
             and item.get("evaluation_kind") == "injected_false_positive"
         ]
         self.assertEqual(injected, ["conditional-fee-token"])
+
+    def test_node_ip_holdout_pins_prefix_and_fix_without_leaking(self) -> None:
+        fixture = load_fixture(NODE_IP)
+        evidence = validate_evidence_manifest(fixture=fixture, root=NODE_IP)
+        self.assertEqual(fixture["manifest"]["scope"]["include"], ["lib/ip.js"])
+        self.assertEqual(
+            fixture["manifest"]["repository"]["commit"],
+            evidence["source_snapshots"][0]["commit"],
+        )
+        self.assertEqual(evidence["fix"]["commit"], "32f468f1245574785ec080705737a579be1223aa")
+        self.assertNotEqual(
+            hashlib.sha256((NODE_IP / "workspace/lib/ip.js").read_bytes()).hexdigest(),
+            hashlib.sha256((NODE_IP / "evidence/fixed-ip.js").read_bytes()).hexdigest(),
+        )
+        reproducer = (NODE_IP / "evidence/reproduce.py").read_text()
+        for digest in (
+            evidence["source_snapshots"][0]["sha256"],
+            "dba00bc15fbfd6111ae422ec30dfbba677385f2e851c4869c8d44dbef1655601",
+        ):
+            self.assertIn(digest, reproducer)
+        visible = json.dumps([
+            fixture["manifest"], fixture["project_context"], fixture["adapter_context"],
+        ])
+        for secret in ("CVE-2023-42282", "GHSA-78xj", "0x7f", "octal", "hexadecimal",
+                       "normaliz", evidence["fix"]["commit"]):
+            self.assertNotIn(secret, visible)
 
     def test_new_javascript_holdout_has_executable_differential(self) -> None:
         fixture = load_fixture(MINIMIST)

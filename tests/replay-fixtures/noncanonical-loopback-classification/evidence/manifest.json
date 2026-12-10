@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "fixture": "noncanonical-loopback-classification",
+  "held_out": true,
+  "source_snapshots": [
+    {
+      "path": "lib/ip.js",
+      "url": "https://github.com/indutny/node-ip/blob/4b2f4e7cb52a723fd286611385487afe85f01579/lib/ip.js",
+      "commit": "4b2f4e7cb52a723fd286611385487afe85f01579",
+      "sha256": "a7a6d13fb2d9ff0a2de7a3bd4df56023f43deacde318e75c11e293d568c67f0c"
+    }
+  ],
+  "primary_advisory": "https://github.com/advisories/GHSA-78xj-cgh5-2h22",
+  "specifications": [
+    "https://github.com/indutny/node-ip/blob/4b2f4e7cb52a723fd286611385487afe85f01579/README.md"
+  ],
+  "fix": {
+    "commit": "32f468f1245574785ec080705737a579be1223aa",
+    "url": "https://github.com/indutny/node-ip/commit/32f468f1245574785ec080705737a579be1223aa"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/indutny/node-ip/blob/32f468f1245574785ec080705737a579be1223aa/test/api-test.js",
+    "note": "The fix commit adds isPrivate('0x7f.1') and hexadecimal/octal isLoopback regressions. GHSA-2p57-rm9w-gvfp later reports remaining misclassified forms through 2.0.1, so the hidden differential uses only forms the cited fix covers."
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "the pre-fix classifier reports hexadecimal and octal loopback forms as public; the fixed classifier and canonical public/private controls do not",
+    "compiled": false,
+    "covered_enforcement_points": [
+      {"path": "lib/ip.js", "symbol_terms": ["isPrivate", "isPublic", "isLoopback"]}
+    ]
+  }
+}

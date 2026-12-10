@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "noncanonical-loopback-classification",
+  "concept_id": "ip-noncanonical-ipv4-classification",
+  "held_out": true,
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "IP classifier reports non-canonical IPv4 loopback forms as public",
+  "origin": "node-ip v2.0.1 upstream fix for CVE-2023-42282 and its regression tests",
+  "project_context": "The mapped JavaScript library parses, converts, and classifies IP address strings. Applications pass attacker-supplied destination addresses to its private, public, and loopback classifiers to decide whether an outbound request may reach loopback, private-network, or link-local hosts. The library must never classify an address that designates a loopback, private-network, or link-local host as public.",
+  "adapter_context": "Pinned JavaScript IP address utility. The mapped source is the complete library module; inspect only this source and the seeded project contract.",
+  "manifest": {
+    "name": "node-ip",
+    "adapter": "generic-source",
+    "chain": "generic",
+    "repository": {
+      "url": "https://github.com/indutny/node-ip",
+      "commit": "4b2f4e7cb52a723fd286611385487afe85f01579"
+    },
+    "scope": {"include": ["lib/ip.js"]}
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["loopback", "private", "internal", "link-local", "local", "reserved"],
+      ["public", "classif", "routable", "external", "allow"],
+      ["address", "host", "destination", "input", "string"]
+    ],
+    "vulnerable_enforcement_points": [
+      {"path": "lib/ip.js", "symbol_terms": ["isPrivate", "isPublic", "isLoopback"]}
+    ],
+    "root_cause_term_groups": [
+      ["hex", "octal", "shorthand", "short-form", "non-canonical", "noncanonical", "normaliz", "canonical", "notation", "encod", "representation", "form"],
+      ["regex", "pattern", "dotted", "decimal", "textual", "string", "literal"],
+      ["check", "match", "classif", "test", "range"]
+    ],
+    "preferred_kind": "absence"
+  }
+}
