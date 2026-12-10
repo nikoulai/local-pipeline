@@ -77,21 +77,23 @@ not bounty-eligible findings or human audit hours. A runner or validation failur
 leaves yield rates unavailable and retains the error receipt. For the new Minimist
 holdout, run `python3 evidence/reproduce.py` from its fixture directory before
 launching a paired campaign, and use a fresh output directory for each model setup.
-With a working Codex CLI login, a single-model paired run is:
+With a working Codex CLI login, start with a single-trial pilot:
 
 ```bash
 HUNT_REPLAY_RUNNER=codex \
-HUNT_QUESTION_ARCHITECT_MODEL=gpt-5.2 HUNT_QUESTION_ARCHITECT_PROVIDER=openai \
-HUNT_QUESTION_CRITIC_MODEL=gpt-5.2 HUNT_QUESTION_CRITIC_PROVIDER=openai \
-HUNT_QUESTION_DECOMPOSER_MODEL=gpt-5.2 HUNT_QUESTION_DECOMPOSER_PROVIDER=openai \
-HUNT_ATTACK_AGENT_MODEL=gpt-5.2 HUNT_ATTACK_AGENT_PROVIDER=openai \
-python3 bin/hunt_replay.py --runs 3 --output replay-output-minimist-fresh \
+HUNT_QUESTION_ARCHITECT_MODEL=gpt-6.2-sol HUNT_QUESTION_ARCHITECT_PROVIDER=openai \
+HUNT_QUESTION_CRITIC_MODEL=gpt-6.2-sol HUNT_QUESTION_CRITIC_PROVIDER=openai \
+HUNT_QUESTION_DECOMPOSER_MODEL=gpt-6.2-sol HUNT_QUESTION_DECOMPOSER_PROVIDER=openai \
+HUNT_ATTACK_AGENT_MODEL=gpt-6.2-sol HUNT_ATTACK_AGENT_PROVIDER=openai \
+python3 bin/hunt_replay.py --runs 1 --output replay-output-minimist-pilot \
   tests/replay-fixtures/minimist-constructor-pollution
 ```
 
 Replace the model with one available to the configured runner. Inspect `error.json`
-and `paired-report.json` before interpreting rates; an authentication failure is
-an invalid trial, not a zero-yield audit.
+and `paired-report.json` before interpreting rates. Only start a multi-trial campaign
+after the pilot reaches executable worker lanes. Authentication, schema validation,
+and critic-rejection failures are invalid yield trials, not zero-yield audits. Use a
+fresh output directory for the multi-trial campaign.
 
 For an interrupted long campaign, pass `--resume` or set `HUNT_REPLAY_RESUME=1`.
 Only a terminal `score.json` or `error.json` whose fixture, implementation arm, and
