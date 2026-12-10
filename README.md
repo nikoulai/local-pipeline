@@ -201,6 +201,7 @@ names under `$WEB3_HUNTER_ROOT/runs`. On the server, use `huntctl` in place of
 ./local-hunt review closeouts --contains Vault
 ./local-hunt review preflight "$run" > "reviews/$run.json"
 ./local-hunt review preflight "$run" --record "reviews/$run.json"
+./local-hunt review preflight "$run" --record "reviews/$run.json" --triage
 ./local-hunt review closeouts --records-dir reviews
 ./local-hunt review replay-usage path/to/saved/replay
 ./local-hunt review replay-compare path/to/baseline path/to/current
@@ -213,12 +214,32 @@ names under `$WEB3_HUNTER_ROOT/runs`. On the server, use `huntctl` in place of
   An unreadable or malformed closeout appears under `issues` and exits with
   status 2 while preserving output for the other runs.
 - Create the `reviews` directory before saving a preflight template. Fill in the
-  checks for documented intent, a matching known fix, and configuration support.
+  checks for documented intent, a matching known fix, configuration support,
+  a matching prior report, and reachability from the weakest caller claimed in
+  the finding. Version 2 templates include all five checks; existing version 1
+  review records remain readable. Mark a prior report as a match only when its
+  root cause and affected version align; record related work as unresolved.
+  Record the role and its concrete admission conditions in the reachability
+  note. A privileged-only path is not evidence
+  for a lower-privilege claim.
   Use `confirmed`, `ruled_out`, or `unknown`; conclusions require a note and
   references. Prefer versioned documentation and cite the commit or release
   alongside any history reference. The record is tied to the run and its
   manifest digest. Review it again when the version, role, or configuration
-  changes.
+  changes. These early checks keep leads provisional; the stricter claim and
+  submission gates still decide eligibility.
+- `--triage` reports `defer` for a confirmed intended behavior, known fix, or
+  prior report, or a ruled-out supported configuration or claimed caller path.
+  Unknown checks report `needs_evidence`; only a record with every check resolved
+  and no blocker reports `continue_review`. Version 1 records leave the two new
+  checks unknown. The closeout index includes the same advisory triage when a
+  saved review is present. Triage never promotes a finding.
+- The early checks adapt the cheap-first documentation and prior-work review
+  in [Hunting CVEs with LLMs](https://blog.zsec.uk/hunting-cves-with-llms/),
+  the low-privilege and negative-result lessons in
+  [Jenny was a Friend of Mine](https://blog.zsec.uk/bullyingllms/), and the
+  staged validation approach in
+  [Harnessing Harnesses](https://blog.zsec.uk/harnessing-harnesses/).
 - Add flow steps using `from`, `to`, `role`, `configuration`, `outcome`,
   `status`, `references`, and `receipt`. Keep the actual result in `outcome`
   and identify the specific observation within each reference.

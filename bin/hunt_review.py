@@ -18,11 +18,19 @@ GIT_ID = re.compile(r"(?:[a-f0-9]{40}|[a-f0-9]{64})")
 CLOSEOUT = Path("repo/audit-output/CLOSEOUT.md")
 COVERAGE = Path("repo/audit-output/COVERAGE.jsonl")
 COVERAGE_STATES = {"planned", "tested_no_issue", "rejected", "blocked", "partial", "candidate"}
-PREFLIGHT_CHECKS = (
+LEGACY_PREFLIGHT_CHECKS = (
     "documented_as_intended",
     "matches_known_fix",
     "configuration_supported",
 )
+PREFLIGHT_CHECKS = (*LEGACY_PREFLIGHT_CHECKS, "matches_prior_report", "weakest_caller_reachable")
+PREFLIGHT_BLOCKING_STATUSES = {
+    "documented_as_intended": "confirmed",
+    "matches_known_fix": "confirmed",
+    "configuration_supported": "ruled_out",
+    "matches_prior_report": "confirmed",
+    "weakest_caller_reachable": "ruled_out",
+}
 
 
 def _read(path: Path) -> bytes:
@@ -173,6 +181,7 @@ def closeout_index(runs_dir: Path, contains: str, records_dir: Path | None = Non
                 record = records_dir / f"{run.name}.json"
                 if record.exists() or record.is_symlink():
                     entry["review"] = review_preflight(run, record)
+                    entry["review_triage"] = preflight_triage(entry["review"])
         except (OSError, ValueError) as exc:
             issues.append({"run": run.name, "error": str(exc)})
     return {"schema_version": 1, "runs": runs, "issues": issues}
@@ -182,7 +191,7 @@ def review_preflight(run: Path, record: Path | None) -> dict[str, Any]:
     snapshot = _snapshot(run)
     if record is None:
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "snapshot": snapshot,
             "checks": {
                 name: {"status": "unknown", "note": "", "references": []}
@@ -192,13 +201,18 @@ def review_preflight(run: Path, record: Path | None) -> dict[str, Any]:
         }
 
     review = _read_json(record)
-    if set(review) != {"schema_version", "snapshot", "checks", "flow"} or review["schema_version"] != 1:
-        raise ValueError("expected a schema version 1 preflight record")
+    if (
+        set(review) != {"schema_version", "snapshot", "checks", "flow"}
+        or type(review["schema_version"]) is not int
+        or review["schema_version"] not in (1, 2)
+    ):
+        raise ValueError("expected a schema version 1 or 2 preflight record")
     if review["snapshot"] != snapshot:
         raise ValueError("preflight record does not match this run snapshot")
     checks = review["checks"]
-    if not isinstance(checks, dict) or set(checks) != set(PREFLIGHT_CHECKS):
-        raise ValueError("preflight record must contain all three checks")
+    expected_checks = LEGACY_PREFLIGHT_CHECKS if review["schema_version"] == 1 else PREFLIGHT_CHECKS
+    if not isinstance(checks, dict) or set(checks) != set(expected_checks):
+        raise ValueError(f"preflight record must contain all {len(expected_checks)} version {review['schema_version']} checks")
     for name, check in checks.items():
         if not isinstance(check, dict) or set(check) != {"status", "note", "references"}:
             raise ValueError(f"{name} must contain status, note, and references")
@@ -238,6 +252,21 @@ def review_preflight(run: Path, record: Path | None) -> dict[str, Any]:
         elif step["receipt"] is not None:
             raise ValueError(f"{label} receipt must be null for {status}")
     return review
+
+
+def preflight_triage(review: dict[str, Any]) -> dict[str, Any]:
+    """Prioritize a saved review without treating it as finding evidence."""
+    checks = review["checks"]
+    blockers = [
+        name for name, status in PREFLIGHT_BLOCKING_STATUSES.items()
+        if checks.get(name, {}).get("status") == status
+    ]
+    unresolved = [
+        name for name in PREFLIGHT_CHECKS
+        if checks.get(name, {}).get("status", "unknown") == "unknown"
+    ]
+    decision = "defer" if blockers else "needs_evidence" if unresolved else "continue_review"
+    return {"decision": decision, "blocking_checks": blockers, "unknown_checks": unresolved}
 
 
 def replay_usage(root: Path) -> dict[str, Any]:
@@ -437,7 +466,11 @@ def _run_command(args: argparse.Namespace) -> None:
             run = candidate.resolve(strict=True)
             if run.parent != args.runs_dir.resolve() or run.name != args.run:
                 raise ValueError("use a run directory name from the configured runs directory")
-            result = review_preflight(run, args.record)
+            review = review_preflight(run, args.record)
+            result = (
+                {"schema_version": 1, "snapshot": review["snapshot"], "triage": preflight_triage(review)}
+                if args.triage else review
+            )
         elif args.review_command == "replay-usage":
             result = replay_usage(args.replay_dir.resolve(strict=True))
         else:
@@ -460,6 +493,7 @@ def register_review_commands(subparsers: Any, *, runs_dir: Path) -> None:
     preflight = commands.add_parser("preflight", help="print or validate a snapshot-bound reviewer record")
     preflight.add_argument("run", help="run directory name from the configured runs directory")
     preflight.add_argument("--record", type=Path, help="validate an edited preflight JSON file")
+    preflight.add_argument("--triage", action="store_true", help="summarize cheap-first blockers and unknowns")
     replay = commands.add_parser("replay-usage", help="summarize token receipts from a saved paired report")
     replay.add_argument("replay_dir", type=Path, help="directory containing paired-report.json")
     compare = commands.add_parser(
