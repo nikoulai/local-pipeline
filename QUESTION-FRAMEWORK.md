@@ -88,7 +88,14 @@ Generation has three isolated model seams, configured independently:
 - **Independent critic** (`HUNT_QUESTION_CRITIC_*`, default a fresh DeepSeek Pro session):
   rejects generic questions, local-not-survival questions, semantic duplicates,
   unanswerable questions, mechanism-as-invariant text, omitted survival invariants, and
-  uncovered critical surfaces. `pass` requires empty issue and omission lists. A rejected
+  uncovered critical surfaces. An omitted invariant must name an `attacker_path` (input
+  the accepted threat model lets an attacker control, through the mapped entry to its sink)
+  and exactly one written `outcome` (`value_creation`, `unauthorized_transfer`,
+  `control_seizure`, `invalid_state_acceptance`, `state_disagreement`,
+  `availability_or_execution_failure`). A property the documented security contract does
+  not protect is a correctness property, not an omission, even when source can answer it;
+  the controller rejects an omission without both fields or with another outcome.
+  `pass` requires empty issue and omission lists. A rejected
   architect document receives at most six bounded source-grounded corrections, each in a
   fresh architect call followed by a fresh critic call; persistent rejection fails closed.
 

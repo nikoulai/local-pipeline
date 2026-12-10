@@ -42,7 +42,10 @@ one with `python3 bin/question_blueprint.py --repo <checkout> --include <paths..
    blueprint remain welcome.
 2. A fresh-context critic searches for omitted, overlapping, generic, or
    source-unanswerable invariants, and raises `blueprint_gap` for a weak obligation
-   disposition. Model agreement is not validation.
+   disposition. Each omitted invariant must name its `attacker_path` and exactly one
+   written security `outcome`; a correctness property outside the documented security
+   contract is not an omission, even when source can answer it. Model agreement is not
+   validation.
 3. Only after acceptance, the cheaper decomposer turns each assumption into
    absence, bypass, and history-variant questions while preserving strict
    independent versus history-informed provenance. It instantiates the blueprint's

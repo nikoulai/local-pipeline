@@ -29,6 +29,17 @@ QUESTION_PROFILES: dict[str, dict[str, int]] = {
 QUESTION_TRACKS = frozenset({"independent", "history_informed"})
 QUESTION_PRIORITIES = frozenset({"critical", "high", "medium"})
 QUESTION_KINDS = frozenset({"absence", "bypass", "variant"})
+# Written protocol-fatal outcome classes. The architect prompt states them in prose; a
+# critic omission must name exactly one, so an omitted invariant is a failure of the
+# target's security contract rather than any source-answerable behavior.
+SECURITY_OUTCOMES = (
+    "value_creation",
+    "unauthorized_transfer",
+    "control_seizure",
+    "invalid_state_acceptance",
+    "state_disagreement",
+    "availability_or_execution_failure",
+)
 
 # These are reasoning lenses, not checklists.  The architect must first establish
 # that a lens applies to the target and then instantiate it with named source.
@@ -457,13 +468,26 @@ Reject any of these:
   implementation that is not present in the permitted mapped source/specifications;
 - invariants that name an implementation mechanism instead of a survival property;
 - omitted survival invariants or critical trust boundaries with no applicable meta question.
+
+Omission rule. Report an omitted invariant only when you can state both:
+1. `attacker_path`: the input an attacker controls under the accepted threat model and the
+   exact mapped entry and sink it reaches; and
+2. `outcome`: the failure of the target's documented security contract that this path
+   causes, as exactly one of {", ".join(SECURITY_OUTCOMES)}.
+A property the documented security contract does not protect is a correctness property, not
+an omitted invariant, even when mapped source can answer it. In particular, whether a
+function's result for one input matches its documented API behavior is not an omission when
+the effect stays within what the same caller receives and the contract does not make that
+result a security decision. Do not report an omission whose attacker path and outcome a
+retained meta question already serves; raise an issue against that question instead.
+Omissions that meet this rule remain fatal: report every one.
 {_blueprint_block(blueprint_section)}
 Return exactly:
 {{
   "schema_version": 1,
   "verdict": "pass | fail",
   "issues": [{{"code": "{codes}", "question_id": "mq-001 or empty", "reason": "specific source-grounded defect"}}],
-  "omitted_invariants": [{{"invariant": "missing survival property", "source_basis": ["exact/path:symbol"], "reason": "why its loss breaks the protocol"}}]
+  "omitted_invariants": [{{"invariant": "missing survival property", "source_basis": ["exact/path:symbol"], "attacker_path": "attacker-controlled input -> mapped entry -> sink", "outcome": "{" | ".join(SECURITY_OUTCOMES)}", "reason": "how that path breaks the documented security contract"}}]
 }}
 Use verdict=pass only when both lists are empty. Use verdict=fail when either list is nonempty.
 Keep every reason and omitted-invariant field under 500 characters. A mapped call site can

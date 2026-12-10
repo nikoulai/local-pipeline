@@ -16,6 +16,7 @@ from typing import Any, Callable
 
 from hunt_questions import (
     QUESTION_PROFILES,
+    SECURITY_OUTCOMES,
     _string,
     _strings,
     append_question_event,
@@ -1064,9 +1065,23 @@ def validate_question_critique(value: Any, *, meta_document: dict[str, Any],
             raise ValueError(f"critique issues[{index}].question_id is unknown")
         _string(issue.get("reason"), label=f"critique issues[{index}].reason")
     for index, item in enumerate(omitted):
-        if not isinstance(item, dict) or set(item) != {"invariant", "source_basis", "reason"}:
-            raise ValueError(f"critique omitted_invariants[{index}] has invalid fields")
+        if not isinstance(item, dict) or set(item) != {
+            "invariant", "source_basis", "attacker_path", "outcome", "reason",
+        }:
+            raise ValueError(
+                f"critique omitted_invariants[{index}] must contain exactly invariant, "
+                "source_basis, attacker_path, outcome, reason"
+            )
         _string(item.get("invariant"), label=f"critique omitted_invariants[{index}].invariant")
+        _string(
+            item.get("attacker_path"), label=f"critique omitted_invariants[{index}].attacker_path",
+        )
+        if item.get("outcome") not in SECURITY_OUTCOMES:
+            raise ValueError(
+                f"critique omitted_invariants[{index}].outcome must be one of "
+                f"{', '.join(SECURITY_OUTCOMES)}; a property outside the documented security "
+                "contract is not an omitted invariant"
+            )
         _string(item.get("reason"), label=f"critique omitted_invariants[{index}].reason")
         basis = _strings(
             item.get("source_basis"), label=f"critique omitted_invariants[{index}].source_basis",

@@ -12,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 
 from hunt_questions import (  # noqa: E402
+    SECURITY_OUTCOMES,
     adaptive_followups,
     append_question_event,
     build_coverage_matrix,
@@ -28,7 +29,11 @@ from hunt_questions import (  # noqa: E402
     validate_question_catalog,
     validate_question_history,
 )
-from question_program import QuestionProgram, compose_decomposer_catalog  # noqa: E402
+from question_program import (  # noqa: E402
+    QuestionProgram,
+    compose_decomposer_catalog,
+    validate_question_critique,
+)
 import huntctl  # noqa: E402
 
 
@@ -1113,6 +1118,144 @@ class QuestionProgramTests(unittest.TestCase):
             generated.catalog["protocol_breaking_questions"],
             value["protocol_breaking_questions"],
         )
+
+
+class CriticOmissionRuleTests(unittest.TestCase):
+    """An omitted invariant must name an attacker path and a written security outcome."""
+
+    def setUp(self) -> None:
+        self.value = catalog()
+        self.meta = meta_document(self.value)
+
+    @staticmethod
+    def omission(**overrides: object) -> dict:
+        item = {
+            "invariant": "Caller-supplied input never writes outside the returned result.",
+            "source_basis": ["src/app.py:handler_1"],
+            "attacker_path": "untrusted request body -> src/app.py:handler_1 -> shared state",
+            "outcome": "invalid_state_acceptance",
+            "reason": "The handler writes untrusted keys into process-wide state.",
+        }
+        item.update(overrides)
+        return item
+
+    def critique(self, *omitted: dict, verdict: str = "fail") -> dict:
+        return {
+            "schema_version": 1, "verdict": verdict,
+            "issues": [], "omitted_invariants": list(omitted),
+        }
+
+    def check(self, critique: dict) -> dict:
+        return validate_question_critique(
+            critique, meta_document=self.meta, include_paths={"src/app.py"},
+        )
+
+    def test_prompt_states_rule_and_every_written_outcome(self) -> None:
+        prompt = question_critic_prompt(
+            manifest={"name": "demo", "scope": {"include": ["src/app.py"]}},
+            workspace="/tmp/demo", adapter_context="generic",
+            meta_document=self.meta, mapped_surfaces=self.value["surface_map"],
+        )
+        normalized = " ".join(prompt.split())
+        self.assertIn("Report an omitted invariant only when you can state both", normalized)
+        self.assertIn('"attacker_path"', prompt)
+        self.assertIn('"outcome"', prompt)
+        for outcome in SECURITY_OUTCOMES:
+            self.assertIn(outcome, prompt)
+        self.assertIn("is a correctness property, not an omitted invariant", normalized)
+        self.assertIn("even when mapped source can answer it", normalized)
+        self.assertIn("a retained meta question already serves", normalized)
+        self.assertIn("Omissions that meet this rule remain fatal", normalized)
+
+    def test_qualifying_omission_is_accepted_and_fails_the_document(self) -> None:
+        accepted = self.check(self.critique(self.omission()))
+        self.assertEqual(accepted["verdict"], "fail")
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            self.check(self.critique(self.omission(), verdict="pass"))
+
+    def test_omission_without_attacker_path_and_outcome_is_rejected(self) -> None:
+        legacy = self.omission()
+        del legacy["attacker_path"], legacy["outcome"]
+        with self.assertRaisesRegex(ValueError, "exactly invariant, source_basis, attacker_path"):
+            self.check(self.critique(legacy))
+
+    def test_outcome_outside_written_classes_is_rejected(self) -> None:
+        for outcome in ("api_behavior_mismatch", "correctness", "", None):
+            with self.subTest(outcome=outcome), self.assertRaisesRegex(
+                ValueError, "outside the documented security contract",
+            ):
+                self.check(self.critique(self.omission(outcome=outcome)))
+
+    def test_blank_attacker_path_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "attacker_path must be a non-empty string"):
+            self.check(self.critique(self.omission(attacker_path="  ")))
+
+    def test_unmapped_source_basis_is_still_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "must cite mapped source"):
+            self.check(self.critique(self.omission(source_basis=["src/other.py:helper"])))
+
+    def test_nonqualifying_omission_gets_one_correction_then_decomposer_runs(self) -> None:
+        phases = []
+        prompts = {}
+
+        def run_phase(phase: str, prompt: str) -> dict:
+            phases.append(phase)
+            prompts[phase] = prompt
+            if phase == "architect":
+                return copy.deepcopy(self.meta)
+            if phase == "critic":
+                return self.critique(self.omission(outcome="api_behavior_mismatch"))
+            if phase == "critic_validation_correction":
+                return self.critique(verdict="pass")
+            return copy.deepcopy(self.value)
+
+        program = QuestionProgram(
+            mode="balanced", include_paths={"src/app.py"},
+            mapped_surfaces=self.value["surface_map"],
+        )
+        generated = program.generate(
+            manifest={"name": "demo", "scope": {"include": ["src/app.py"]}},
+            workspace="/tmp/demo", adapter_context="generic", run_phase=run_phase,
+        )
+        self.assertEqual(
+            phases, ["architect", "critic", "critic_validation_correction", "decomposer"],
+        )
+        self.assertIn(
+            "outside the documented security contract",
+            prompts["critic_validation_correction"],
+        )
+        self.assertTrue(generated.accepted)
+
+    def test_qualifying_omission_still_forces_revision_with_its_path(self) -> None:
+        phases = []
+        prompts = {}
+
+        def run_phase(phase: str, prompt: str) -> dict:
+            phases.append(phase)
+            prompts[phase] = prompt
+            if phase.startswith("architect"):
+                return copy.deepcopy(self.meta)
+            if phase == "critic":
+                return self.critique(self.omission())
+            if phase == "critic_final":
+                return self.critique(verdict="pass")
+            return copy.deepcopy(self.value)
+
+        program = QuestionProgram(
+            mode="balanced", include_paths={"src/app.py"},
+            mapped_surfaces=self.value["surface_map"],
+        )
+        program.generate(
+            manifest={"name": "demo", "scope": {"include": ["src/app.py"]}},
+            workspace="/tmp/demo", adapter_context="generic", run_phase=run_phase,
+        )
+        self.assertEqual(
+            phases,
+            ["architect", "critic", "architect_revision", "critic_final", "decomposer"],
+        )
+        self.assertIn("untrusted request body -> src/app.py:handler_1", prompts["architect_revision"])
+        self.assertIn("omitted invariants: add only a distinct survival property",
+                      prompts["architect_revision"])
 
 
 class AdaptiveFollowupTests(unittest.TestCase):
