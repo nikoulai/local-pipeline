@@ -80,6 +80,22 @@ runners are unpriced), and invariant-to-verified-root-cause coverage. On the neg
 control, the mechanism must survive while the typed claim resolves to the hidden
 non-eligible disposition without an unsupported eligible finding.
 
+`--baseline new --candidate goal` measures goal mode. The candidate arm copies each
+completed baseline trial, including its question catalog, lanes, and verifier receipts,
+and adds what production schedules after those lanes: `GoalProgram` (architect, critic,
+and the bounded revisions) and one generator lane under production's judge loop (four
+judged turns, same-session continuation, `GoalProgram.validate_outcome`). The lane runs in
+a fresh copy of the pinned workspace. QUESTIONS.md, a QUESTION_LOG.md rendered from the
+baseline receipts, GOAL_PROGRAM.*, and GOALS.md are preloaded there. The goal verification
+command is the fixture manifest's `build.poc_command`. The replay prompt wraps
+production's `controller_goal_rules` instead of the full generator prompt, which depends on
+installed skills and discovery files that replay does not create. It ends with a typed
+candidate contract that uses the lane candidate fields, so the hidden reproducer verifies
+goal candidates the same way. The report adds a goal-lane table with stage, outcome,
+turns, judge verdicts, output validity, scoring, elapsed time, and tokens. Combined-arm
+time and tokens are the baseline trial plus the goal work. `production_gate_passed`
+records whether production would have continued past the generator goal gate.
+
 The report also records complete-trial wall time, execution-backed useful questions,
 and verified root causes per pipeline hour. These are fixture reproduction metrics,
 not bounty-eligible findings or human audit hours. A runner or validation failure

@@ -2848,23 +2848,10 @@ def slice_lens_note(manifest: dict[str, Any]) -> str:
             "language's own vulnerability classes, not Solidity/EVM assumptions.")
 
 
-def generator_prompt(manifest: dict[str, Any], commit: str, tree: str, mode: str,
-                     continuation_note: str = "", workspace: str = "") -> str:
-    claim_rules = claim_program_instructions(manifest)
-    orchestration_skill = "hunt" if _is_evm_manifest(manifest) else "hunt-source"
-    continuation_section = f"\n{continuation_note}\n" if continuation_note else ""
-    workspace_line = (
-        f"\nSandbox workspace: {workspace}\n"
-        "This checkout is bind-mounted into the offline sandbox at this exact path, identical inside "
-        "and outside the sandbox. It is your working directory: read the source here, write final audit-output/ "
-        f"and audit-tests/ here (relative to it), and run {'forge' if _is_evm_manifest(manifest) else 'the repository build/test tooling'} here. Do not look elsewhere for the repository.\n"
-        if workspace else ""
-    )
-    security_goal = active_security_goal(manifest)
-    goal_rules = ""
-    if isinstance(security_goal, dict) and "goal_condition" in security_goal:
-        pressure_rules = attack_pressure_prompt(security_goal)
-        goal_rules = f"""
+def controller_goal_rules(security_goal: dict[str, Any]) -> str:
+    """Generator rules for one controller-validated goal; shared with the goal replay lane."""
+    pressure_rules = attack_pressure_prompt(security_goal)
+    return f"""
 Controller-validated project goal (the sole outcome for this fresh worker):
 - ID: {security_goal['id']}
 - Surface: {security_goal['surface']}
@@ -2889,6 +2876,24 @@ Goal rules:
 - If the turn budget expires without a valid candidate, preserve attempted paths and counterevidence and return blocked; do not turn absence of a finding into `done`.
 {pressure_rules}
 """
+
+
+def generator_prompt(manifest: dict[str, Any], commit: str, tree: str, mode: str,
+                     continuation_note: str = "", workspace: str = "") -> str:
+    claim_rules = claim_program_instructions(manifest)
+    orchestration_skill = "hunt" if _is_evm_manifest(manifest) else "hunt-source"
+    continuation_section = f"\n{continuation_note}\n" if continuation_note else ""
+    workspace_line = (
+        f"\nSandbox workspace: {workspace}\n"
+        "This checkout is bind-mounted into the offline sandbox at this exact path, identical inside "
+        "and outside the sandbox. It is your working directory: read the source here, write final audit-output/ "
+        f"and audit-tests/ here (relative to it), and run {'forge' if _is_evm_manifest(manifest) else 'the repository build/test tooling'} here. Do not look elsewhere for the repository.\n"
+        if workspace else ""
+    )
+    security_goal = active_security_goal(manifest)
+    goal_rules = ""
+    if isinstance(security_goal, dict) and "goal_condition" in security_goal:
+        goal_rules = controller_goal_rules(security_goal)
     elif isinstance(security_goal, dict):
         goal_rules = f"""
 Operator-defined security goal (the sole outcome for this fresh worker):

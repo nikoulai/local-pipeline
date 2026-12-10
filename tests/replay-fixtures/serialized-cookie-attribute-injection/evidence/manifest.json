@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "fixture": "serialized-cookie-attribute-injection",
+  "held_out": true,
+  "source_snapshots": [
+    {
+      "path": "index.js",
+      "url": "https://github.com/jshttp/cookie/blob/26031e362d8473112b24a76c7c03b45ef7576d61/index.js",
+      "commit": "26031e362d8473112b24a76c7c03b45ef7576d61",
+      "sha256": "59dd66dee5b0b03693339eb4d1a785edf59c56d8b72ea27f7e689a646c5b3a9a"
+    }
+  ],
+  "primary_advisory": "https://github.com/advisories/GHSA-pxg6-pf52-xh8x",
+  "specifications": [
+    "https://www.rfc-editor.org/rfc/rfc6265#section-4.1.1",
+    "https://github.com/jshttp/cookie/blob/26031e362d8473112b24a76c7c03b45ef7576d61/README.md"
+  ],
+  "fix": {
+    "commit": "e10042845354fea83bd8f34af72475eed1dadf5c",
+    "url": "https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c"
+  },
+  "regression": {
+    "kind": "upstream",
+    "url": "https://github.com/jshttp/cookie/blob/e10042845354fea83bd8f34af72475eed1dadf5c/test/serialize.js",
+    "note": "The fix replaces the shared header field-content check with separate cookie-name, cookie-value, Domain, and Path grammars and adds serialize regression tests that reject the narrowed characters. Follow-up commit ca70da4ddccf7daab7ad7e86e8c83d6a0123ba73 adds more name, Domain, and Path tests."
+  },
+  "reproduction": {
+    "command": "python3 evidence/reproduce.py",
+    "expected": "standalone: name, value (identity encoder), Domain, and Path inputs containing attribute delimiters inject Set-Cookie structure in the pre-fix serializer and are rejected by the fixed serializer, while ordinary controls serialize identically. With REPLAY_CANDIDATE: confirmed only when the candidate's own quoted input makes the pre-fix serializer emit a different cookie name or an extra attribute in one of those roles and the fixed serializer rejects it in the same role",
+    "compiled": false,
+    "covered_enforcement_points": [
+      {"path": "index.js", "symbol_terms": ["serialize", "fieldContentRegExp"]}
+    ]
+  }
+}

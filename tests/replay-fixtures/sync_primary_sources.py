@@ -33,6 +33,11 @@ SOURCES = (
         "source_sha256": "a7a6d13fb2d9ff0a2de7a3bd4df56023f43deacde318e75c11e293d568c67f0c",
     },
     {
+        "target": "serialized-cookie-attribute-injection/workspace/index.js",
+        "url": "https://raw.githubusercontent.com/jshttp/cookie/26031e362d8473112b24a76c7c03b45ef7576d61/index.js",
+        "source_sha256": "59dd66dee5b0b03693339eb4d1a785edf59c56d8b72ea27f7e689a646c5b3a9a",
+    },
+    {
         "target": "guarded-handlers-gap/workspace/src/Routers/FunctionsRouter.js",
         "url": "https://raw.githubusercontent.com/parse-community/parse-server/9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7/src/Routers/FunctionsRouter.js",
         "source_sha256": "ea325ed8eaea967d5cbd380e7c89041874051ac29119342e8f4287a89e3c4167",

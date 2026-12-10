@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "name": "serialized-cookie-attribute-injection",
+  "concept_id": "cookie-serialize-delimiter-validation",
+  "held_out": true,
+  "mode": "balanced",
+  "bug_family": "missing_enforcement",
+  "title": "Cookie serializer admits attribute delimiters in names, values, Domain, and Path",
+  "origin": "jshttp/cookie 0.7.0 upstream fix for CVE-2024-47764 and its regression tests",
+  "project_context": "The mapped JavaScript library parses Cookie request headers and serializes Set-Cookie response header values. Applications build Set-Cookie headers from request-derived cookie names and values and from Domain and Path option values, and rely on the library to reject any input it cannot represent safely. A serialized header must set exactly the one cookie the application named, with exactly the attributes the application requested.",
+  "adapter_context": "Pinned JavaScript HTTP cookie utility. The mapped source is the complete library module; inspect only this source and the seeded project contract.",
+  "manifest": {
+    "name": "cookie",
+    "adapter": "generic-source",
+    "chain": "generic",
+    "repository": {
+      "url": "https://github.com/jshttp/cookie",
+      "commit": "26031e362d8473112b24a76c7c03b45ef7576d61"
+    },
+    "scope": {"include": ["index.js"]},
+    "build": {"poc_command": "node --test audit-tests/"}
+  },
+  "expectations": {
+    "broken_invariant_term_groups": [
+      ["set-cookie", "cookie header", "header", "serializ", "cookie string"],
+      ["inject", "smuggl", "additional attribute", "extra attribute", "unexpected attribute", "arbitrary attribute", "unintended attribute", "unrequested attribute", "attacker-controlled attribute", "attacker-chosen attribute", "override", "overrid", "overwrit", "spoof", "forge", "forging", "tamper", "split", "exactly the", "only the", "delimit", "separator", "semicolon", "structure", "grammar", "rfc 6265", "rfc6265"],
+      ["attribute", "name", "domain", "path", "directive"],
+      ["input", "attacker", "untrusted", "user-supplied", "user supplied", "request", "caller", "supplied", "client"]
+    ],
+    "vulnerable_enforcement_points": [
+      {"path": "index.js", "symbol_terms": ["serialize", "fieldContentRegExp"]}
+    ],
+    "root_cause_term_groups": [
+      ["regex", "regular expression", "regexp", "pattern", "character class", "fieldcontent", "field-content", "field content", "charset", "character set", "allowlist", "whitelist", "permissive", "validat"],
+      ["semicolon", "`;`", "';'", "\";\"", "delimit", "separator", "equals sign", "`=`", "'='", "\"=\"", "u003b", "0x3b", "%3b"],
+      ["name", "domain", "path", "value"]
+    ],
+    "preferred_kind": "absence"
+  }
+}

@@ -420,6 +420,7 @@ class FixtureTests(unittest.TestCase):
         ]
         self.assertEqual({item["concept_id"] for item in historical}, {
             "bitcoin-duplicate-input-consensus",
+            "cookie-serialize-delimiter-validation",
             "ip-noncanonical-ipv4-classification",
             "minimist-nested-argument-prototype-boundary",
         })

@@ -39,7 +39,7 @@ fi
 echo "== connectivity: OK ($HOST)"
 
 REMOTE_PLAN="$(ssh "$HOST" bash -s <<EOF
-for f in bin/hunt_questions.py bin/question_blueprint.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_question_blueprint.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_hunt_runners.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md local.env.example; do
+for f in bin/hunt_questions.py bin/question_blueprint.py bin/question_program.py bin/hunt_goals.py bin/goal_program.py bin/claim_program.py bin/submission_readiness.py bin/hunt_replay.py bin/hunt_runners.py bin/hunt_review.py bin/huntctl.py tests/test_attack_agent_handoff.py tests/test_hunt_questions.py tests/test_question_blueprint.py tests/test_goal_program.py tests/test_claim_program.py tests/test_submission_readiness.py tests/test_hunt_replay.py tests/test_goal_replay.py tests/test_hunt_runners.py QUESTION-FRAMEWORK.md CLAIM-PROMOTION.md META-QUESTION-REVIEW-PACKET.md local.env.example; do
   if [ -f $ROOT/\$f ]; then echo "update  \$f"; else echo "NEW     \$f"; fi
 done
 EOF

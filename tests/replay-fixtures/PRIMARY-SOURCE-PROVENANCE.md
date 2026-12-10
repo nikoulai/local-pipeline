@@ -1,6 +1,7 @@
 # Primary-source provenance for known-bug replay concepts
 
-Original corpus verified 2026-12-02; the Minimist and node-ip holdouts were added 2026-12-10.
+Original corpus verified 2026-12-02; the Minimist, node-ip, and cookie holdouts were added
+2026-12-10.
 This note uses only upstream advisories, releases,
 source commits, official specifications, fix diffs, and upstream tests. It does
 not use third-party articles as evidence.
@@ -15,6 +16,7 @@ it does not modify any target application repository.
 | --- | --- | --- | --- | --- | --- |
 | `minimist-constructor-pollution` | Minimist v1.2.6 security notice for additional prototype pollution | `aeb3e27dae0412de5c0494e9563a5f10c82cc7a9` (v1.2.5 release) | `c2b981977fa834b223b408cfb860f933c9811e4d` | Yes, upstream test commit `bc8ecee43875261f4f17eb20b1243d3ed15e70eb` | New non EVM holdout. The complete pre-fix parser is byte-pinned; a hidden differential executes the original and fixed modules in separate Node processes. |
 | `noncanonical-loopback-classification` | node-ip GHSA-78xj-cgh5-2h22 / CVE-2023-42282 | `4b2f4e7cb52a723fd286611385487afe85f01579` | `32f468f1245574785ec080705737a579be1223aa` | Yes, in the fix (`test/api-test.js`) | New non EVM holdout, untouched by earlier replays. The complete pre-fix module is byte-pinned; a hidden differential classifies loopback forms with the original and fixed modules in separate Node processes. |
+| `serialized-cookie-attribute-injection` | cookie GHSA-pxg6-pf52-xh8x / CVE-2024-47764 | `26031e362d8473112b24a76c7c03b45ef7576d61` | `e10042845354fea83bd8f34af72475eed1dadf5c` | Yes, in the fix (`test/serialize.js`) | New non EVM holdout for the goal-mode pilot, untouched by earlier replays. The complete pre-fix module is byte-pinned; a hidden differential serializes the candidate's own inputs with the original and fixed modules in separate Node processes. |
 | `guarded-handlers-gap` | Parse Server GHSA-vc89-5g3r-cmhh / CVE-2026-29182 | `9f28ff56639bbae54cd0beddd4b2eaf0fccd13f7` | `6c79da91fc5ec6f2a0bb69a0ca6a886c1585754f` | Yes, in the fix | Verified on the 8.x line used by the fixture; missing per-handler read-only rejection. |
 | `rotated-secret-init` | Elysia 1.4.19 security fix | `3a08c2de6d5951c3f93afc0061c5c39fbe67d09f` | `d0cea55cd5ff1129194c4b248ad81f8470d68a3d` | **No exact combined case** | Verified, with an important correction: 1.4.19 is the fixed release; 1.4.18 is a vulnerable released snapshot. |
 | `unconstrained-witness` | Zebra/halo2/Orchard GHSA-ww9q-8r59-xv46 / CVE-2026-54496 | `c87f5d74e7f85c55ad3a42569aeeb0ab5ea5d678` | `d8e48efddbe4746d76eb2c8a843a6ddc2b9a727a` | Yes, in the fix | Verified only after correcting the concept from an arbitrary balance-delta witness to an unanchored variable-base point. |
@@ -70,6 +72,33 @@ Accuracy note: [GHSA-2p57-rm9w-gvfp](https://github.com/advisories/GHSA-2p57-rm9
 incomplete. The differential uses only forms that the cited fix covers. A worker that
 reports another non-canonical form against the pre-fix module may be right, but this
 reproducer cannot confirm it.
+
+## New holdout: `serialized-cookie-attribute-injection`
+
+The [GitHub advisory](https://github.com/advisories/GHSA-pxg6-pf52-xh8x) (CVE-2024-47764)
+reports that `cookie` before 0.7.0 accepts cookie names, paths, and domains with
+out-of-bounds characters, which lets a name, Path, or Domain value set other fields of
+the cookie. The fixture pins the complete `index.js` at the
+[first parent of the fix](https://github.com/jshttp/cookie/tree/26031e362d8473112b24a76c7c03b45ef7576d61)
+with SHA-256 `59dd66dee5b0b03693339eb4d1a785edf59c56d8b72ea27f7e689a646c5b3a9a`.
+In that module, `serialize` checks the name, the encoded value, `Domain`, and `Path` with one
+header field-content expression, `fieldContentRegExp`, which admits `;` and `=`. The
+[fix](https://github.com/jshttp/cookie/commit/e10042845354fea83bd8f34af72475eed1dadf5c)
+replaces it with separate RFC 6265 cookie-name, cookie-value, Domain, and Path grammars and
+adds regression tests in `test/serialize.js`. The hidden differential serializes one name,
+one value (with an identity encoder), one Domain, and one Path input containing attribute
+delimiters against the pinned module and the fixed module (SHA-256
+`8ba746b1f86f950060d83d8e5f416fe4c0253981c2ed74199f5fc3354a3b49ef`), plus ordinary
+controls. It uses no network service or package install. During a replay, the verifier
+passes the candidate as `REPLAY_CANDIDATE`. The reproducer then confirms the candidate only
+when one of its own quoted literals, in one of those four roles, makes the pre-fix
+`serialize` emit a different cookie name or an extra attribute and makes the fixed
+`serialize` throw.
+
+Accuracy note: the advisory title names the cookie name, Path, and Domain. The cited fix
+also narrows the value check, which matters only when an application replaces the default
+`encodeURIComponent` encoder. The differential therefore counts the value role only with
+an identity encoder.
 
 ## 1. `guarded-handlers-gap`: Parse Server read-only master key
 
