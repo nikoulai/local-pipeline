@@ -38,6 +38,10 @@ and backend targets are documented in `/srv/web3-hunter/ADAPTERS.md`.
   commit. After checkout, a second restricted mapper connects the program's
   named contracts/components to exact tracked files in that commit. Direct
   GitHub URLs bypass web resolution and mechanically select matched source files.
+- Discovery records a compact, source-linked flow map in `COMPONENTS.md` so
+  auditors can follow critical paths from entry points through guards and state
+  changes to external calls and sinks. The map labels inferred or unknown edges;
+  later phases reopen source, and the map itself never counts as finding evidence.
 - Only source-only analysis is supported. No RPC, live chain, wallet, signing,
   browser interaction, or submission is permitted.
 - DeepSeek V4 Pro runs the primary threat-model, goal, and slice workflow with the
@@ -186,6 +190,48 @@ and backend targets are documented in `/srv/web3-hunter/ADAPTERS.md`.
 - Results stop at `ready_for_human_review` with submission blocked. A claim is never
   called ready to submit from the ordinary run output.
 - Only one run may execute at a time on this 4 GB host.
+
+## Review closeouts and saved replay results
+
+Use the `review` commands to review local artifacts. Run names are the directory
+names under `$WEB3_HUNTER_ROOT/runs`. On the server, use `huntctl` in place of
+`./local-hunt`.
+
+```bash
+./local-hunt review closeouts --contains Vault
+./local-hunt review preflight "$run" > "reviews/$run.json"
+./local-hunt review preflight "$run" --record "reviews/$run.json"
+./local-hunt review closeouts --records-dir reviews
+./local-hunt review replay-usage path/to/saved/replay
+```
+
+- Closeouts show the last coverage event for each cell, its line in the ledger,
+  the pinned snapshot, and the saved workflow validation result. A reported
+  rejection or negative result retains its evidence references. A blocked or
+  partial cell retains its blocker. Missing validation appears as `null`.
+  An unreadable or malformed closeout appears under `issues` and exits with
+  status 2 while preserving output for the other runs.
+- Create the `reviews` directory before saving a preflight template. Fill in the
+  checks for documented intent, a matching known fix, and configuration support.
+  Use `confirmed`, `ruled_out`, or `unknown`; conclusions require a note and
+  references. Prefer versioned documentation and cite the commit or release
+  alongside any history reference. The record is tied to the run and its
+  manifest digest. Review it again when the version, role, or configuration
+  changes.
+- Add flow steps using `from`, `to`, `role`, `configuration`, `outcome`,
+  `status`, `references`, and `receipt`. Keep the actual result in `outcome`
+  and identify the specific observation within each reference.
+  Use `observed_execution` with a run-relative receipt under `artifacts/`,
+  `observed_source` with an exact source reference, or `inferred` or `unknown`
+  where direct evidence is missing. Set `receipt` to `null` for the last three
+  statuses. The command checks the record and referenced receipt file. The
+  reviewer assesses what the evidence supports. Review records are advisory.
+- Replay usage reads the saved `paired-report.json` and the token counters from
+  its named trials. Missing receipt totals appear as `null`. Compare the saved
+  receipt total with the reported total before drawing conclusions about cost.
+  For a flow map comparison, hold fixture digests, seeds, model routes, and lane
+  budgets fixed across results. Review false-positive rejection alongside token
+  use. The command reads completed artifacts locally.
 
 ## Evidence-led one-asset workflow
 

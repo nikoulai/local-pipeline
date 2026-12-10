@@ -63,6 +63,7 @@ from goal_program import GoalProgram
 from claim_program import ClaimProgram, MANDATORY_GATES, question_outcomes_from_events
 from submission_readiness import SubmissionReadiness
 from hunt_goals import render_goal_program
+from hunt_review import register_review_commands
 
 
 USER_HOME = Path.home()
@@ -2258,6 +2259,18 @@ cross-contract callbacks, state transitions, invariants, and concrete project-sp
 attack paths. COMPONENTS.md must map in-scope files, modules, externally reachable
 functions, important validations, assets, sinks, and dependencies. Use exact paths and
 symbols. Record ambiguity rather than inventing facts.
+
+Also include a compact `Evidence-linked Flow Map` in COMPONENTS.md to expose the critical
+paths between entry points, authorization/validation gates, state or value changes,
+external calls, callbacks, and sinks. Use stable node IDs and list each node's kind, label,
+exact mapped `path:symbol` references, and status (`observed`, `inferred`, or `unknown`).
+List directed edges with source ID, relation, destination ID, status, exact mapped
+`path:symbol` references, and a short source-grounded note. Keep the map focused on
+security-critical flows rather than every helper. Mark a relation `observed` only when the
+mapped source directly shows it; use `inferred` or `unknown` when an edge depends on an
+unmapped implementation, runtime configuration, or ambiguous dispatch. Do not infer runtime
+reachability from visibility alone. This map is a navigation aid, not a finding or evidence:
+later phases must reopen source and independently re-derive any edge they rely on.
 
 Return a short summary only after the required files exist. Do not create GOALS.md or
 generic reusable bug-class lists; the next controller phase derives lanes from this
@@ -8084,6 +8097,7 @@ def parser() -> argparse.ArgumentParser:
     submission.add_argument("run", help="trusted run directory, request id, or 'latest'")
     submission.add_argument("review", help="path to a completed SUBMISSION_REVIEW.json")
     submission.set_defaults(func=cmd_submission_check)
+    register_review_commands(sub, runs_dir=RUNS)
     doctor = sub.add_parser("doctor", help="check the local hunt setup")
     doctor.set_defaults(func=cmd_doctor)
     return p

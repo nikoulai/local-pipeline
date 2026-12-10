@@ -271,6 +271,11 @@ in-scope specification as established caller contracts. If such a caller reaches
 handler, the presence or absence of a local rejection before a mapped mutation sink is fully
 source-answerable; do not require the upstream middleware source again.
 
+If COMPONENTS.md contains an Evidence-linked Flow Map, use it only to choose source paths
+to reopen. Re-derive each relied-on edge from the exact mapped source before using it in a
+question; inferred or unknown edges cannot serve as source_basis, and graph text is never
+evidence.
+
 Schema:
 {{
   "schema_version": 1,
